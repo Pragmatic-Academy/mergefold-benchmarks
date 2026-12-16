@@ -1,0 +1,134 @@
+{
+  "id": "chain4bench00001",
+  "name": "chain4",
+  "active": false,
+  "nodes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000000",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "6f3b1c2a-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chain4",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "step1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const t0 = Date.now();\nawait new Promise((resolve) => setTimeout(resolve, 10));\nconst t1 = Date.now();\nconst prev = $input.first().json;\nreturn [{ json: {\n  run: prev.run ?? prev.body.run,\n  trail: [...(prev.trail ?? []), 'step1'],\n  t: { ...(prev.t ?? {}), step1: [t0, t1] },\n  state: { ...(prev.state ?? {}), ...{\"map\":{\"a\":1,\"b\":2,\"c\":3}} },\n} }];"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "step2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const t0 = Date.now();\nawait new Promise((resolve) => setTimeout(resolve, 10));\nconst t1 = Date.now();\nconst prev = $input.first().json;\nreturn [{ json: {\n  run: prev.run ?? prev.body.run,\n  trail: [...(prev.trail ?? []), 'step2'],\n  t: { ...(prev.t ?? {}), step2: [t0, t1] },\n  state: { ...(prev.state ?? {}), ...{\"list\":[1,2,3]} },\n} }];"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "step3",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const t0 = Date.now();\nawait new Promise((resolve) => setTimeout(resolve, 10));\nconst t1 = Date.now();\nconst prev = $input.first().json;\nreturn [{ json: {\n  run: prev.run ?? prev.body.run,\n  trail: [...(prev.trail ?? []), 'step3'],\n  t: { ...(prev.t ?? {}), step3: [t0, t1] },\n  state: { ...(prev.state ?? {}), ...{\"map\":{\"a\":10,\"b\":20,\"c\":30}} },\n} }];"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "step4",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const t0 = Date.now();\nawait new Promise((resolve) => setTimeout(resolve, 10));\nconst t1 = Date.now();\nconst prev = $input.first().json;\nreturn [{ json: {\n  run: prev.run ?? prev.body.run,\n  trail: [...(prev.trail ?? []), 'step4'],\n  t: { ...(prev.t ?? {}), step4: [t0, t1] },\n  state: { ...(prev.state ?? {}), ...{\"list\":[10,20,30]} },\n} }];"
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "step1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "step1": {
+      "main": [
+        [
+          {
+            "node": "step2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "step2": {
+      "main": [
+        [
+          {
+            "node": "step3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "step3": {
+      "main": [
+        [
+          {
+            "node": "step4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

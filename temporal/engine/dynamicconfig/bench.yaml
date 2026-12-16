@@ -1,0 +1,30 @@
+# The benchmark's dynamic config. Temporal's per-host rate limits are
+# protection throttles sized for a cluster of many hosts; on a one-host
+# cluster the stock values cap the scenario well below what the host can do
+# (see README.md, "Non-default settings, and why"). They are raised here so that the
+# host's CPU, Postgres and the worker's slots, not a configured throttle,
+# decide throughput. Everything else is Temporal 1.32's default.
+
+# Frontend: requests per second per host, and per namespace per host
+# (stock 2400 each). A run makes about 20 calls through the frontend: its
+# start, 5 workflow task polls and completions, 4 activity completions, and
+# the activity polls that eager dispatch doesn't replace.
+frontend.rps:
+  - value: 100000
+frontend.namespaceRPS:
+  - value: 100000
+
+# History and matching: requests per second per host (stock 3000 and 1200).
+history.rps:
+  - value: 100000
+matching.rps:
+  - value: 100000
+
+# Persistence calls per second per host (stock: frontend 2000, history 9000,
+# matching 3000).
+frontend.persistenceMaxQPS:
+  - value: 100000
+history.persistenceMaxQPS:
+  - value: 100000
+matching.persistenceMaxQPS:
+  - value: 100000

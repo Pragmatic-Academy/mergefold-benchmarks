@@ -1,0 +1,14 @@
+import Config
+
+config :oban_bench, ecto_repos: [ObanBench.Repo]
+
+# Each of the chain's 4 jobs sleeps this long.
+config :oban_bench, sleep_ms: 10
+
+# The time on every line: the RAM figures (mem.py) find a round's measured
+# window by its "profile, whole scenario" line.
+config :logger, :default_formatter,
+  format: "$time $metadata[$level] $message\n",
+  metadata: [:request_id]
+
+config :logger, level: :info

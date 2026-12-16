@@ -1,0 +1,59 @@
+# LangGraph on the same box as the other engines' runs: Postgres on CPUs 0-1,
+# the app on 2-3, each pinned (cpuset) and capped (cpus) so neither takes the
+# other's CPUs, each with 2 GB.
+name: langgraph-bench
+
+services:
+  postgres:
+    image: postgres:18
+    cpuset: "${PG_CPUSET:-0-1}"
+    cpus: 2
+    mem_limit: 2g
+    shm_size: 1g
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: langgraph_bench
+    # The same settings as the other engines' runs. synchronous_commit stays
+    # on: every commit is flushed to disk.
+    command: >
+      postgres
+      -c shared_buffers=512MB
+      -c effective_cache_size=1536MB
+      -c work_mem=8MB
+      -c max_connections=${PG_MAX_CONNECTIONS:-300}
+      -c max_wal_size=4GB
+      -c checkpoint_timeout=15min
+    volumes:
+      # Postgres 18's image keeps each major version's data in a folder of its
+      # own under here.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "langgraph_bench"]
+      interval: 1s
+      retries: 30
+
+  # bench.py, in processes of its own: it reads this container's cgroup for
+  # its CPU and memory, and Postgres's through pg_read_file.
+  app:
+    build: .
+    cpuset: "${APP_CPUSET:-2-3}"
+    cpus: "${APP_CPUS:-2}"
+    mem_limit: 2g
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres/langgraph_bench
+    volumes:
+      - ./results:/bench/results
+
+volumes:
+  pgdata:
+
+# A subnet of its own, given rather than taken from Docker's pools, which
+# other projects' networks may have used up. Override with BENCH_SUBNET.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: "${BENCH_SUBNET:-10.213.22.0/24}"

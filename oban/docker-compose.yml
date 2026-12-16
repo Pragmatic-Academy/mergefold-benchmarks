@@ -1,0 +1,78 @@
+# Postgres on 2 CPUs and the benchmark's node on 2 others, each pinned to
+# CPUs of its own (cpuset) and capped at that many (cpus), so neither takes
+# the other's. The defaults are the published run's: Postgres on CPUs 0-1,
+# the app on 2-3, Oban's queue at concurrency 100 on a pool of 100
+# connections. Override any of them from the environment (PG_CPUSET,
+# BENCH_CPUSET, BENCH_CPUS, PG_MAX_CONNECTIONS, OBAN_CONCURRENCY, POOL_SIZE,
+# POOL_COUNT).
+name: oban-bench
+
+services:
+  postgres:
+    image: postgres:18
+    cpuset: "${PG_CPUSET:-0-1}"
+    cpus: 2
+    mem_limit: 2g
+    shm_size: 1g
+    environment:
+      POSTGRES_PASSWORD: postgres
+    # Stock settings, but memory sized for a 2 GB box and connections for
+    # the benchmark's pool. synchronous_commit stays on: every job commits
+    # durably.
+    command: >
+      postgres
+      -c shared_buffers=512MB
+      -c effective_cache_size=1536MB
+      -c work_mem=8MB
+      -c max_connections=${PG_MAX_CONNECTIONS:-300}
+      -c max_wal_size=4GB
+      -c checkpoint_timeout=15min
+    volumes:
+      # Postgres 18's image keeps each major version's data in a folder of its
+      # own under here.
+      - pgdata18:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 1s
+      retries: 30
+
+  # The stock Elixir image with this directory mounted: it compiles into a
+  # volume of its own (run.sh does), apart from any _build on the host, and
+  # fetches the dependencies, all public Hex packages, into deps/.
+  app:
+    image: elixir:1.20.4-otp-28
+    pull_policy: missing
+    cpuset: "${BENCH_CPUSET:-2-3}"
+    cpus: "${BENCH_CPUS:-2}"
+    mem_limit: 2g
+    working_dir: /app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      MIX_ENV: prod
+      # Containers that share the build volume can't share Mix's lock on it,
+      # which is a port on localhost: a second one would wait forever.
+      # run.sh compiles in a container of its own first.
+      MIX_OS_CONCURRENCY_LOCK: "0"
+      DATABASE_URL: ecto://postgres:postgres@postgres/oban_bench
+      POOL_SIZE: "${POOL_SIZE:-100}"
+      POOL_COUNT: "${POOL_COUNT:-1}"
+      OBAN_CONCURRENCY: "${OBAN_CONCURRENCY:-100}"
+    volumes:
+      - .:/app
+      - build:/app/_build
+      - mix:/root/.mix
+
+volumes:
+  pgdata18:
+  build:
+  mix:
+
+# A subnet of its own, given rather than taken from Docker's pools, which
+# other projects' networks may have used up. Override with BENCH_SUBNET.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: "${BENCH_SUBNET:-10.213.21.0/24}"

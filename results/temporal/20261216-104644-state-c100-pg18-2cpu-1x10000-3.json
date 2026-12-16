@@ -1,0 +1,3234 @@
+{
+ "summary": {
+  "label": "Temporal, 512 shards, bench limits, pollers autoscaling, eager true, rep 3",
+  "options": {
+   "label": "Temporal, 512 shards, bench limits, pollers autoscaling, eager true, rep 3",
+   "out": "results/20261216-104644-state-c100-pg18-2cpu-1x10000-3.json",
+   "batches": 1,
+   "batch_size": 10000,
+   "interval_s": 5,
+   "submitters": 256,
+   "frontend": "engine:7233",
+   "namespace": "bench",
+   "worker_url": "http://engine:9099",
+   "metrics": "frontend=engine:9090,history=engine:9091,matching=engine:9092,worker=engine:9093",
+   "fetchers": 64,
+   "workflow": "Chain4State",
+   "analyze": true
+  },
+  "env": {
+   "dynamic_config": "bench",
+   "history_cache": "",
+   "history_memlimit": "1000MiB",
+   "num_history_shards": "512",
+   "server_version": "1.32.1",
+   "worker": {
+    "activity_slots": 100,
+    "eager_activities": true,
+    "pollers": "autoscaling",
+    "sticky_cache": 10000,
+    "workflow_slots": 1000
+   }
+  },
+  "runs_ok": 10000,
+  "runs_expected": 10000,
+  "problems": {
+   "missing": 0,
+   "duplicated": 0,
+   "failed": 0,
+   "wrong_order_or_count": 0,
+   "retried_steps": 0,
+   "redispatched_steps": 0,
+   "step_executions": 40000,
+   "extra_step_executions": 0,
+   "workflow_tasks_failed_or_timed_out": 368,
+   "wrong_state": 0,
+   "states_checked": 10000,
+   "workflow_task_outcomes": [
+    "timed_out:ScheduleToStart ×367",
+    "timed_out:StartToClose ×1"
+   ],
+   "examples": null
+  },
+  "seconds": 107.9,
+  "runs_per_s": 92.7,
+  "steps_per_s": 370.7,
+  "latency_ms": {
+   "n": 10000,
+   "mean": 91897.56,
+   "p50": 97110.17,
+   "p90": 105846.71,
+   "p99": 107708.17,
+   "max": 107912.66,
+   "min": 9955.25
+  },
+  "submit": [
+   {
+    "batch": 0,
+    "start_unix_ns": 1797414688092579547,
+    "start_offset_ms": 4.565,
+    "submitted_ms": 10009,
+    "failed": 0,
+    "errors": null,
+    "response_ms": {
+     "max": 10009.678,
+     "p50": 3049.067,
+     "p99": 9067.643
+    }
+   }
+  ],
+  "hops_ms": {
+   "finish": {
+    "n": 10000,
+    "mean": 303.56,
+    "p50": 255.74,
+    "p90": 510.93,
+    "p99": 799.81,
+    "max": 24606.51,
+    "min": 46.95
+   },
+   "finish.respond": {
+    "n": 10000,
+    "mean": 6.33,
+    "p50": 4.24,
+    "p90": 13.81,
+    "p99": 31.35,
+    "max": 96.11,
+    "min": 0.17
+   },
+   "finish.wt_queue": {
+    "n": 10000,
+    "mean": 153.89,
+    "p50": 117.78,
+    "p90": 275.64,
+    "p99": 507,
+    "max": 23946.03,
+    "min": 7
+   },
+   "finish.wt_run": {
+    "n": 10000,
+    "mean": 143.34,
+    "p50": 118.52,
+    "p90": 262.23,
+    "p99": 480.62,
+    "max": 902.84,
+    "min": 18.02
+   },
+   "hop": {
+    "n": 30000,
+    "mean": 21252.29,
+    "p50": 23226.16,
+    "p90": 27204.72,
+    "p99": 40539.16,
+    "max": 52268.42,
+    "min": 95.87
+   },
+   "hop.pickup": {
+    "n": 30000,
+    "mean": 82.92,
+    "p50": 59.73,
+    "p90": 165.58,
+    "p99": 390.19,
+    "max": 1084.44,
+    "min": 3.33
+   },
+   "hop.respond": {
+    "n": 30000,
+    "mean": 9.4,
+    "p50": 6.45,
+    "p90": 20.32,
+    "p99": 49.31,
+    "max": 173.43,
+    "min": 0.15
+   },
+   "hop.step_queue": {
+    "n": 30000,
+    "mean": 19718.9,
+    "p50": 21838.54,
+    "p90": 25610.86,
+    "p99": 27997.06,
+    "max": 28406.61,
+    "min": 0
+   },
+   "hop.wt_queue": {
+    "n": 30000,
+    "mean": 1262.89,
+    "p50": 163.94,
+    "p90": 4482.96,
+    "p99": 17055.19,
+    "max": 26657.1,
+    "min": 3.19
+   },
+   "hop.wt_run": {
+    "n": 30000,
+    "mean": 178.16,
+    "p50": 143.98,
+    "p90": 329.79,
+    "p99": 629.75,
+    "max": 1432.46,
+    "min": 20.03
+   },
+   "step1_step2": {
+    "n": 10000,
+    "mean": 22529.13,
+    "p50": 24570.95,
+    "p90": 27944.87,
+    "p99": 47646.37,
+    "max": 52268.42,
+    "min": 96.22
+   },
+   "step1_to_close": {
+    "n": 10000,
+    "mean": 64116.67,
+    "p50": 65441.21,
+    "p90": 71681.87,
+    "p99": 91881.32,
+    "max": 96802.37,
+    "min": 9485.98
+   },
+   "step2_step3": {
+    "n": 10000,
+    "mean": 22941.5,
+    "p50": 24233.38,
+    "p90": 27335.52,
+    "p99": 28538.11,
+    "max": 52193.23,
+    "min": 95.87
+   },
+   "step3_step4": {
+    "n": 10000,
+    "mean": 18286.23,
+    "p50": 17933.2,
+    "p90": 25186.85,
+    "p99": 28268.58,
+    "max": 48317.63,
+    "min": 136.19
+   },
+   "to_step1": {
+    "n": 10000,
+    "mean": 27780.89,
+    "p50": 28023.48,
+    "p90": 47904.37,
+    "p99": 53589.02,
+    "max": 56970.38,
+    "min": 459.52
+   },
+   "to_step1.intake": {
+    "n": 10000,
+    "mean": 3428.19,
+    "p50": 2864.86,
+    "p90": 7385.34,
+    "p99": 8607.23,
+    "max": 8851.47,
+    "min": 27.04
+   },
+   "to_step1.pickup": {
+    "n": 10000,
+    "mean": 121.12,
+    "p50": 75.32,
+    "p90": 268.67,
+    "p99": 672.86,
+    "max": 1870.42,
+    "min": 4.15
+   },
+   "to_step1.step_queue": {
+    "n": 10000,
+    "mean": 11031.15,
+    "p50": 11475.25,
+    "p90": 20872.33,
+    "p99": 24483.24,
+    "max": 26278.66,
+    "min": 0
+   },
+   "to_step1.wt_queue": {
+    "n": 10000,
+    "mean": 12936.85,
+    "p50": 13177.62,
+    "p90": 19437.77,
+    "p99": 21416.01,
+    "max": 26139.82,
+    "min": 162.89
+   },
+   "to_step1.wt_run": {
+    "n": 10000,
+    "mean": 263.56,
+    "p50": 216.23,
+    "p90": 496.09,
+    "p99": 883.67,
+    "max": 1907.19,
+    "min": 22.21
+   }
+  },
+  "per_step": {
+   "all": {
+    "activity": {
+     "n": 40000,
+     "mean": 14.06,
+     "p50": 10.92,
+     "p90": 22.2,
+     "p99": 46.33,
+     "max": 127.53,
+     "min": 9.71
+    },
+    "sleep": {
+     "n": 40000,
+     "mean": 13.92,
+     "p50": 10.91,
+     "p90": 22,
+     "p99": 43.91,
+     "max": 108.32,
+     "min": 9.7
+    }
+   },
+   "step1": {
+    "activity": {
+     "n": 10000,
+     "mean": 13.98,
+     "p50": 10.8,
+     "p90": 22.6,
+     "p99": 47.43,
+     "max": 127.53,
+     "min": 9.99
+    },
+    "queue": {
+     "n": 10000,
+     "mean": 11031.15,
+     "p50": 11475.25,
+     "p90": 20872.33,
+     "p99": 24483.24,
+     "max": 26278.66,
+     "min": 0
+    },
+    "server_started_to_completed": {
+     "n": 10000,
+     "mean": 143.3,
+     "p50": 100.79,
+     "p90": 288.16,
+     "p99": 687.95,
+     "max": 1893.35,
+     "min": 14.63
+    },
+    "sleep": {
+     "n": 10000,
+     "mean": 13.82,
+     "p50": 10.79,
+     "p90": 22.18,
+     "p99": 45.55,
+     "max": 108.32,
+     "min": 9.99
+    }
+   },
+   "step2": {
+    "activity": {
+     "n": 10000,
+     "mean": 15.9,
+     "p50": 12.3,
+     "p90": 25.93,
+     "p99": 50.23,
+     "max": 106.92,
+     "min": 10
+    },
+    "queue": {
+     "n": 10000,
+     "mean": 19466.27,
+     "p50": 23236.85,
+     "p90": 26718.31,
+     "p99": 28029.35,
+     "max": 28285.73,
+     "min": 0
+    },
+    "server_started_to_completed": {
+     "n": 10000,
+     "mean": 120.07,
+     "p50": 93.59,
+     "p90": 215.03,
+     "p99": 477.7,
+     "max": 1100.09,
+     "min": 21.94
+    },
+    "sleep": {
+     "n": 10000,
+     "mean": 15.73,
+     "p50": 12.23,
+     "p90": 25.53,
+     "p99": 48.74,
+     "max": 106.92,
+     "min": 10
+    }
+   },
+   "step3": {
+    "activity": {
+     "n": 10000,
+     "mean": 14.26,
+     "p50": 11.06,
+     "p90": 22.48,
+     "p99": 48.45,
+     "max": 107.47,
+     "min": 10
+    },
+    "queue": {
+     "n": 10000,
+     "mean": 21877.84,
+     "p50": 23493.09,
+     "p90": 26700.38,
+     "p99": 28008.08,
+     "max": 28406.61,
+     "min": 0
+    },
+    "server_started_to_completed": {
+     "n": 10000,
+     "mean": 104.02,
+     "p50": 83.49,
+     "p90": 189.55,
+     "p99": 384.67,
+     "max": 934.38,
+     "min": 19.47
+    },
+    "sleep": {
+     "n": 10000,
+     "mean": 14.08,
+     "p50": 11.04,
+     "p90": 22.12,
+     "p99": 45.17,
+     "max": 107.47,
+     "min": 10
+    }
+   },
+   "step4": {
+    "activity": {
+     "n": 10000,
+     "mean": 12.11,
+     "p50": 10.56,
+     "p90": 15.43,
+     "p99": 35.35,
+     "max": 96.85,
+     "min": 9.71
+    },
+    "queue": {
+     "n": 10000,
+     "mean": 17812.6,
+     "p50": 17477.13,
+     "p90": 24716.04,
+     "p99": 27889.83,
+     "max": 28301.13,
+     "min": 0
+    },
+    "server_started_to_completed": {
+     "n": 10000,
+     "mean": 93.26,
+     "p50": 73.93,
+     "p90": 170.43,
+     "p99": 355.18,
+     "max": 774.98,
+     "min": 15.08
+    },
+    "sleep": {
+     "n": 10000,
+     "mean": 12.06,
+     "p50": 10.55,
+     "p90": 15.31,
+     "p99": 34.38,
+     "max": 96.77,
+     "min": 9.7
+    }
+   }
+  },
+  "slots": {
+   "activity_ms": {
+    "n": 40000,
+    "mean": 14.06,
+    "p50": 10.92,
+    "p90": 22.2,
+    "p99": 46.33,
+    "max": 127.53,
+    "min": 9.71
+   },
+   "backlogged_s": 104.8,
+   "eager_reserved": 1173,
+   "eager_share_pct": 2.9,
+   "eager_tasks": 1173,
+   "eager_tried": 40000,
+   "freed_slot_wait_ms": {
+    "n": 39907,
+    "mean": 68.48,
+    "p50": 61.65,
+    "p90": 111.89,
+    "p99": 173.08,
+    "max": 320.3,
+    "min": 0.01
+   },
+   "held_ms": {
+    "n": 40000,
+    "mean": 152.68,
+    "p50": 119.68,
+    "p90": 282.22,
+    "p99": 582.99,
+    "max": 1655.9,
+    "min": 14.93
+   },
+   "idle_slot_ms_per_step": 111.85,
+   "in_use_mean": 56.52,
+   "in_use_while_backlogged": 57.97,
+   "issued_mean": 97.68,
+   "polls_outstanding_mean": 41.16,
+   "reserved_unused": 0,
+   "sleep_ms": {
+    "n": 40000,
+    "mean": 13.92,
+    "p50": 10.91,
+    "p90": 22,
+    "p99": 43.91,
+    "max": 108.32,
+    "min": 9.7
+   },
+   "sleep_share_pct": 9.1,
+   "slots": 100,
+   "tasks": 40000
+  },
+  "workflow_tasks": {
+   "freed_slot_wait_ms": {
+    "n": 49808,
+    "mean": 228.85,
+    "p50": 225.18,
+    "p90": 480.38,
+    "p99": 725.55,
+    "max": 819.59,
+    "min": 0
+   },
+   "held_ms": {
+    "n": 50000,
+    "mean": 153.15,
+    "p50": 113,
+    "p90": 301.93,
+    "p99": 662.45,
+    "max": 1637.93,
+    "min": 4.65
+   },
+   "in_use_mean": 70.72,
+   "polls_outstanding_mean": 164.41,
+   "slots": 1000,
+   "tasks": 50000,
+   "tasks_per_run": 5
+  },
+  "backlog": {
+   "open_runs_max": 10000,
+   "open_runs_mean": 8191.6,
+   "steps_waiting_max": 9883,
+   "steps_waiting_mean": 6498.9,
+   "wts_waiting_max": 9161,
+   "wts_waiting_mean": 1885
+  },
+  "postgres": {
+   "busy_backends_mean": 4.99,
+   "commits_per_run": 76.7,
+   "commits_per_s": 7079.5,
+   "connections_max": 87,
+   "idle_in_tx_mean": 28.59,
+   "queries_per_run": 244.8,
+   "queries_per_s": 22600.1,
+   "rollbacks": 0,
+   "statement_time_s": 96.2,
+   "top": [
+    {
+     "calls": 20000,
+     "db": "temporal_visibility",
+     "mean_ms": 1.296,
+     "per_run": 2,
+     "per_s": 184.7,
+     "query": "INSERT INTO executions_visibility (namespace_id, run_id, workflow_type_name, workflow_id, start_time, execution_time, status, close_time, history_length, history_size_bytes, execution_duration, state_transition_count, me…",
+     "share_pct": 27,
+     "total_s": 25.93
+    },
+    {
+     "calls": 10000,
+     "db": "temporal_visibility",
+     "mean_ms": 1.872,
+     "per_run": 1,
+     "per_s": 92.3,
+     "query": "INSERT INTO executions_visibility (namespace_id, run_id, workflow_type_name, workflow_id, start_time, execution_time, status, close_time, history_length, history_size_bytes, execution_duration, state_transition_count, me…",
+     "share_pct": 19.5,
+     "total_s": 18.72
+    },
+    {
+     "calls": 1069,
+     "db": "temporal",
+     "mean_ms": 12.388,
+     "per_run": 0.11,
+     "per_s": 9.9,
+     "query": "DELETE FROM tasks WHERE range_hash = $1 AND task_queue_id = $2 AND task_id IN (SELECT task_id FROM tasks WHERE range_hash = $1 AND task_queue_id = $2 AND task_id \u003c $3 ORDER BY task_queue_id,task_id LIMIT $4 )",
+     "share_pct": 13.8,
+     "total_s": 13.24
+    },
+    {
+     "calls": 189196,
+     "db": "temporal",
+     "mean_ms": 0.024,
+     "per_run": 18.92,
+     "per_s": 1746.8,
+     "query": "SELECT range_id FROM shards WHERE shard_id = $1 FOR SHARE",
+     "share_pct": 4.8,
+     "total_s": 4.58
+    },
+    {
+     "calls": 99194,
+     "db": "temporal",
+     "mean_ms": 0.038,
+     "per_run": 9.92,
+     "per_s": 915.8,
+     "query": "SELECT task_id, data, data_encoding FROM transfer_tasks WHERE shard_id = $1 AND task_id \u003e= $2 AND task_id \u003c $3 ORDER BY task_id LIMIT $4",
+     "share_pct": 3.9,
+     "total_s": 3.77
+    },
+    {
+     "calls": 150369,
+     "db": "temporal",
+     "mean_ms": 0.024,
+     "per_run": 15.04,
+     "per_s": 1388.3,
+     "query": "INSERT INTO history_node (shard_id, tree_id, branch_id, node_id, prev_txn_id, txn_id, data, data_encoding) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (shard_id, tree_id, branch_id, node_id, txn_id) DO UPDATE SET…",
+     "share_pct": 3.8,
+     "total_s": 3.63
+    },
+    {
+     "calls": 65720,
+     "db": "temporal",
+     "mean_ms": 0.049,
+     "per_run": 6.57,
+     "per_s": 606.8,
+     "query": "SELECT visibility_timestamp, task_id, data, data_encoding FROM timer_tasks WHERE shard_id = $1 AND ((visibility_timestamp \u003e= $2 AND task_id \u003e= $3) OR visibility_timestamp \u003e $4) AND visibility_timestamp \u003c $5 ORDER BY visi…",
+     "share_pct": 3.3,
+     "total_s": 3.22
+    },
+    {
+     "calls": 179196,
+     "db": "temporal",
+     "mean_ms": 0.014,
+     "per_run": 17.92,
+     "per_s": 1654.4,
+     "query": "SELECT db_record_version, next_event_id FROM executions WHERE shard_id = $1 AND namespace_id = $2 AND workflow_id = $3 AND run_id = $4 FOR UPDATE",
+     "share_pct": 2.6,
+     "total_s": 2.53
+    },
+    {
+     "calls": 179196,
+     "db": "temporal",
+     "mean_ms": 0.013,
+     "per_run": 17.92,
+     "per_s": 1654.4,
+     "query": "SELECT shard_id, namespace_id, workflow_id, run_id, create_request_id, state, status, start_time, last_write_version, data, data_encoding FROM current_executions WHERE shard_id = $1 AND namespace_id = $2 AND workflow_id …",
+     "share_pct": 2.5,
+     "total_s": 2.36
+    },
+    {
+     "calls": 30449,
+     "db": "temporal",
+     "mean_ms": 0.073,
+     "per_run": 3.04,
+     "per_s": 281.1,
+     "query": "SELECT task_id, data, data_encoding FROM visibility_tasks WHERE shard_id = $1 AND task_id \u003e= $2 AND task_id \u003c $3 ORDER BY task_id LIMIT $4",
+     "share_pct": 2.3,
+     "total_s": 2.23
+    },
+    {
+     "calls": 179196,
+     "db": "temporal",
+     "mean_ms": 0.011,
+     "per_run": 17.92,
+     "per_s": 1654.4,
+     "query": "UPDATE executions SET db_record_version = $1, next_event_id = $2, last_write_version = $3, data = $4, data_encoding = $5, state = $6, state_encoding = $7 WHERE shard_id = $8 AND namespace_id = $9 AND workflow_id = $10 AN…",
+     "share_pct": 2,
+     "total_s": 1.95
+    },
+    {
+     "calls": 179196,
+     "db": "temporal",
+     "mean_ms": 0.01,
+     "per_run": 17.92,
+     "per_s": 1654.4,
+     "query": "UPDATE current_executions SET run_id = $1, create_request_id = $2, state = $3, status = $4, start_time = $5, last_write_version = $6, data = $7, data_encoding = $8 WHERE shard_id = $9 AND namespace_id = $10 AND workflow_…",
+     "share_pct": 1.9,
+     "total_s": 1.82
+    },
+    {
+     "calls": 140001,
+     "db": "temporal",
+     "mean_ms": 0.012,
+     "per_run": 14,
+     "per_s": 1292.6,
+     "query": "INSERT INTO timer_tasks (shard_id, visibility_timestamp, task_id, data, data_encoding) VALUES ($1, $2, $3, $4, $5)",
+     "share_pct": 1.8,
+     "total_s": 1.75
+    },
+    {
+     "calls": 78827,
+     "db": "temporal",
+     "mean_ms": 0.021,
+     "per_run": 7.88,
+     "per_s": 727.8,
+     "query": "INSERT INTO activity_info_maps (shard_id, namespace_id, workflow_id, run_id, schedule_id, data,data_encoding) VALUES ($1, $2, $3, $4, $5, $6,$7) ON CONFLICT (shard_id, namespace_id, workflow_id, run_id, schedule_id) DO U…",
+     "share_pct": 1.7,
+     "total_s": 1.67
+    },
+    {
+     "calls": 50000,
+     "db": "temporal",
+     "mean_ms": 0.03,
+     "per_run": 5,
+     "per_s": 461.6,
+     "query": "SELECT node_id, prev_txn_id, txn_id, data, data_encoding FROM history_node WHERE shard_id = $1 AND tree_id = $2 AND branch_id = $3 AND ((node_id = $4 AND txn_id \u003e $5) OR node_id \u003e $6) AND node_id \u003c $7 ORDER BY shard_id, …",
+     "share_pct": 1.6,
+     "total_s": 1.52
+    }
+   ],
+   "tup_deleted_per_run": 27.3,
+   "tup_inserted_per_run": 55.8,
+   "tup_updated_per_run": 41.6,
+   "waits_mean": [
+    {
+     "backends": 3.41,
+     "wait": "LWLock:WALWrite"
+    },
+    {
+     "backends": 0.51,
+     "wait": "CPU"
+    },
+    {
+     "backends": 0.38,
+     "wait": "IO:WalSync"
+    },
+    {
+     "backends": 0.35,
+     "wait": "Client:ClientRead"
+    },
+    {
+     "backends": 0.15,
+     "wait": "LWLock:BufferContent"
+    },
+    {
+     "backends": 0.13,
+     "wait": "LWLock:WALInsert"
+    },
+    {
+     "backends": 0.02,
+     "wait": "IPC:XactGroupUpdate"
+    },
+    {
+     "backends": 0.01,
+     "wait": "Lock:extend"
+    },
+    {
+     "backends": 0.01,
+     "wait": "IPC:ProcarrayGroupUpdate"
+    },
+    {
+     "backends": 0.01,
+     "wait": "IO:WalInitSync"
+    },
+    {
+     "backends": 0.01,
+     "wait": "IO:DataFileExtend"
+    },
+    {
+     "backends": 0,
+     "wait": "LWLock:ProcArray"
+    },
+    {
+     "backends": 0,
+     "wait": "Timeout:SpinDelay"
+    },
+    {
+     "backends": 0,
+     "wait": "IO:WalWrite"
+    },
+    {
+     "backends": 0,
+     "wait": "LWLock:LockManager"
+    },
+    {
+     "backends": 0,
+     "wait": "IO:WalInitWrite"
+    },
+    {
+     "backends": 0,
+     "wait": "LWLock:BufferMapping"
+    }
+   ],
+   "wal_kb_per_run": 123.6,
+   "wal_mb_per_s": 11.1
+  },
+  "cpu": {
+   "engine": {
+    "cores": 1.95,
+    "memory_peak_mb": 1670,
+    "oom_kills": 0,
+    "peak_1s": 2,
+    "throttled_periods": 123,
+    "throttled_s": 0.09
+   },
+   "engine_processes": {
+    "bench-worker": {
+     "cores": 0.48,
+     "rss_max_mb": 386,
+     "window_s": 110
+    },
+    "frontend": {
+     "cores": 0.25,
+     "rss_max_mb": 202.1,
+     "window_s": 110
+    },
+    "history": {
+     "cores": 0.98,
+     "rss_max_mb": 1030.6,
+     "window_s": 110
+    },
+    "matching": {
+     "cores": 0.22,
+     "rss_max_mb": 167,
+     "window_s": 110
+    },
+    "worker": {
+     "cores": 0,
+     "rss_max_mb": 117.6,
+     "window_s": 110
+    }
+   },
+   "loadgen": {
+    "cores": 0.01,
+    "memory_peak_mb": 175,
+    "oom_kills": 0,
+    "peak_1s": 0.2,
+    "throttled_periods": 0,
+    "throttled_s": 0
+   },
+   "postgres": {
+    "cores": 1.01,
+    "memory_peak_mb": 2048,
+    "oom_kills": 0,
+    "peak_1s": 1.76,
+    "throttled_periods": 0,
+    "throttled_s": 0
+   }
+  },
+  "temporal_metrics": {
+   "frontend persistence_latency": [
+    {
+     "count": 54,
+     "mean_ms": 0.884,
+     "op": "ListNamespaces",
+     "per_run": 0.01,
+     "total_s": 0.05
+    },
+    {
+     "count": 8,
+     "mean_ms": 1.789,
+     "op": "UpsertClusterMembership",
+     "per_run": 0,
+     "total_s": 0.01
+    },
+    {
+     "count": 1,
+     "mean_ms": 0.453,
+     "op": "ListClusterMetadata",
+     "per_run": 0,
+     "total_s": 0
+    }
+   ],
+   "frontend service_latency": [
+    {
+     "count": 50150,
+     "mean_ms": 387.864,
+     "op": "PollWorkflowTaskQueue",
+     "per_run": 5.01,
+     "total_s": 19451.39
+    },
+    {
+     "count": 50000,
+     "mean_ms": 142.39,
+     "op": "RespondWorkflowTaskCompleted",
+     "per_run": 5,
+     "total_s": 7119.48
+    },
+    {
+     "count": 38887,
+     "mean_ms": 174.792,
+     "op": "PollActivityTaskQueue",
+     "per_run": 3.89,
+     "total_s": 6797.13
+    },
+    {
+     "count": 40000,
+     "mean_ms": 129.605,
+     "op": "RespondActivityTaskCompleted",
+     "per_run": 4,
+     "total_s": 5184.18
+    },
+    {
+     "count": 10000,
+     "mean_ms": 230.378,
+     "op": "StartWorkflowExecution",
+     "per_run": 1,
+     "total_s": 2303.78
+    },
+    {
+     "count": 4,
+     "mean_ms": 0.559,
+     "op": "RecordWorkerHeartbeat",
+     "per_run": 0,
+     "total_s": 0
+    }
+   ],
+   "history cache_latency": [
+    {
+     "count": 409465,
+     "mean_ms": 8.893,
+     "op": "HistoryCacheGetOrCreate",
+     "per_run": 40.95,
+     "total_s": 3641.28
+    },
+    {
+     "count": 60000,
+     "mean_ms": 0.004,
+     "op": "EventsCachePutEvent",
+     "per_run": 6,
+     "total_s": 0.24
+    },
+    {
+     "count": 10000,
+     "mean_ms": 0.018,
+     "op": "HistoryCacheGetOrCreateCurrent",
+     "per_run": 1,
+     "total_s": 0.18
+    },
+    {
+     "count": 38827,
+     "mean_ms": 0.003,
+     "op": "EventsCacheGetEvent",
+     "per_run": 3.88,
+     "total_s": 0.13
+    }
+   ],
+   "history lock_latency": [
+    {
+     "count": 1465148,
+     "mean_ms": 0,
+     "op": "ShardInfo",
+     "per_run": 146.51,
+     "total_s": 0.26
+    }
+   ],
+   "history persistence_latency": [
+    {
+     "count": 179196,
+     "mean_ms": 83.847,
+     "op": "UpdateWorkflowExecution",
+     "per_run": 17.92,
+     "total_s": 15025.13
+    },
+    {
+     "count": 10366,
+     "mean_ms": 569.331,
+     "op": "GetWorkflowExecution",
+     "per_run": 1.04,
+     "total_s": 5901.68
+    },
+    {
+     "count": 99194,
+     "mean_ms": 38.163,
+     "op": "GetTransferTasks",
+     "per_run": 9.92,
+     "total_s": 3785.55
+    },
+    {
+     "count": 65720,
+     "mean_ms": 40.096,
+     "op": "GetTimerTasks",
+     "per_run": 6.57,
+     "total_s": 2635.11
+    },
+    {
+     "count": 50000,
+     "mean_ms": 36.865,
+     "op": "ReadHistoryBranch",
+     "per_run": 5,
+     "total_s": 1843.27
+    },
+    {
+     "count": 30449,
+     "mean_ms": 48.165,
+     "op": "GetVisibilityTasks",
+     "per_run": 3.04,
+     "total_s": 1466.58
+    },
+    {
+     "count": 10000,
+     "mean_ms": 135.85,
+     "op": "CreateWorkflowExecution",
+     "per_run": 1,
+     "total_s": 1358.5
+    },
+    {
+     "count": 1632,
+     "mean_ms": 47.177,
+     "op": "RangeCompleteTimerTasks",
+     "per_run": 0.16,
+     "total_s": 76.99
+    },
+    {
+     "count": 1643,
+     "mean_ms": 45.529,
+     "op": "RangeCompleteTransferTasks",
+     "per_run": 0.16,
+     "total_s": 74.8
+    },
+    {
+     "count": 1623,
+     "mean_ms": 45.245,
+     "op": "RangeCompleteVisibilityTasks",
+     "per_run": 0.16,
+     "total_s": 73.43
+    },
+    {
+     "count": 1549,
+     "mean_ms": 44.941,
+     "op": "RangeCompleteOutboundTasks",
+     "per_run": 0.15,
+     "total_s": 69.61
+    },
+    {
+     "count": 512,
+     "mean_ms": 62.737,
+     "op": "UpdateShard",
+     "per_run": 0.05,
+     "total_s": 32.12
+    },
+    {
+     "count": 618,
+     "mean_ms": 40.623,
+     "op": "GetOutboundTasks",
+     "per_run": 0.06,
+     "total_s": 25.1
+    },
+    {
+     "count": 659,
+     "mean_ms": 35.341,
+     "op": "RangeCompleteReplicationTasks",
+     "per_run": 0.07,
+     "total_s": 23.29
+    },
+    {
+     "count": 53,
+     "mean_ms": 52.137,
+     "op": "ListNamespaces",
+     "per_run": 0.01,
+     "total_s": 2.76
+    },
+    {
+     "count": 9,
+     "mean_ms": 82.13,
+     "op": "UpsertClusterMembership",
+     "per_run": 0,
+     "total_s": 0.74
+    },
+    {
+     "count": 2,
+     "mean_ms": 117.208,
+     "op": "GetCurrentClusterMetadata",
+     "per_run": 0,
+     "total_s": 0.23
+    },
+    {
+     "count": 1,
+     "mean_ms": 82.658,
+     "op": "ListClusterMetadata",
+     "per_run": 0,
+     "total_s": 0.08
+    }
+   ],
+   "history service_latency": [
+    {
+     "count": 50367,
+     "mean_ms": 164.548,
+     "op": "RecordWorkflowTaskStarted",
+     "per_run": 5.04,
+     "total_s": 8287.8
+    },
+    {
+     "count": 50000,
+     "mean_ms": 134.32,
+     "op": "RespondWorkflowTaskCompleted",
+     "per_run": 5,
+     "total_s": 6716.02
+    },
+    {
+     "count": 40000,
+     "mean_ms": 121.299,
+     "op": "RespondActivityTaskCompleted",
+     "per_run": 4,
+     "total_s": 4851.97
+    },
+    {
+     "count": 38827,
+     "mean_ms": 79.52,
+     "op": "RecordActivityTaskStarted",
+     "per_run": 3.88,
+     "total_s": 3087.51
+    },
+    {
+     "count": 10000,
+     "mean_ms": 226.766,
+     "op": "StartWorkflowExecution",
+     "per_run": 1,
+     "total_s": 2267.66
+    }
+   ],
+   "history task_latency": [
+    {
+     "count": 50368,
+     "mean_ms": 282.733,
+     "op": "TransferActiveTaskWorkflowTask/TransferActiveTaskWorkflowTask",
+     "per_run": 5.04,
+     "total_s": 14240.71
+    },
+    {
+     "count": 10000,
+     "mean_ms": 910.17,
+     "op": "VisibilityTaskStartExecution/VisibilityTaskStartExecution",
+     "per_run": 1,
+     "total_s": 9101.7
+    },
+    {
+     "count": 10000,
+     "mean_ms": 236.854,
+     "op": "VisibilityTaskUpsertExecution/VisibilityTaskUpsertExecution",
+     "per_run": 1,
+     "total_s": 2368.54
+    },
+    {
+     "count": 38827,
+     "mean_ms": 31.096,
+     "op": "TransferActiveTaskActivity/TransferActiveTaskActivity",
+     "per_run": 3.88,
+     "total_s": 1207.36
+    },
+    {
+     "count": 1409,
+     "mean_ms": 52.68,
+     "op": "TimerActiveTaskWorkflowTaskTimeout/TimerActiveTaskWorkflowTaskTimeout",
+     "per_run": 0.14,
+     "total_s": 74.23
+    },
+    {
+     "count": 10000,
+     "mean_ms": 4.414,
+     "op": "VisibilityTaskCloseExecution/VisibilityTaskCloseExecution",
+     "per_run": 1,
+     "total_s": 44.14
+    },
+    {
+     "count": 10000,
+     "mean_ms": 0.099,
+     "op": "TransferActiveTaskCloseExecution/TransferActiveTaskCloseExecution",
+     "per_run": 1,
+     "total_s": 0.99
+    },
+    {
+     "count": 2,
+     "mean_ms": 0.095,
+     "op": "TimerActiveTaskActivityTimeout/TimerActiveTaskActivityTimeout",
+     "per_run": 0,
+     "total_s": 0
+    }
+   ],
+   "history task_latency_processing": [
+    {
+     "count": 51583,
+     "mean_ms": 178.662,
+     "op": "TransferActiveTaskWorkflowTask/TransferActiveTaskWorkflowTask",
+     "per_run": 5.16,
+     "total_s": 9215.93
+    },
+    {
+     "count": 12003,
+     "mean_ms": 434.537,
+     "op": "VisibilityTaskStartExecution/VisibilityTaskStartExecution",
+     "per_run": 1.2,
+     "total_s": 5215.75
+    },
+    {
+     "count": 10005,
+     "mean_ms": 76.742,
+     "op": "VisibilityTaskUpsertExecution/VisibilityTaskUpsertExecution",
+     "per_run": 1,
+     "total_s": 767.8
+    },
+    {
+     "count": 83262,
+     "mean_ms": 5.677,
+     "op": "TimerActiveTaskWorkflowTaskTimeout/TimerActiveTaskWorkflowTaskTimeout",
+     "per_run": 8.33,
+     "total_s": 472.71
+    },
+    {
+     "count": 38827,
+     "mean_ms": 9.631,
+     "op": "TransferActiveTaskActivity/TransferActiveTaskActivity",
+     "per_run": 3.88,
+     "total_s": 373.94
+    },
+    {
+     "count": 10000,
+     "mean_ms": 4.345,
+     "op": "VisibilityTaskCloseExecution/VisibilityTaskCloseExecution",
+     "per_run": 1,
+     "total_s": 43.45
+    },
+    {
+     "count": 14591,
+     "mean_ms": 0.891,
+     "op": "TimerActiveTaskActivityTimeout/TimerActiveTaskActivityTimeout",
+     "per_run": 1.46,
+     "total_s": 13
+    },
+    {
+     "count": 10000,
+     "mean_ms": 0.077,
+     "op": "TransferActiveTaskCloseExecution/TransferActiveTaskCloseExecution",
+     "per_run": 1,
+     "total_s": 0.77
+    }
+   ],
+   "history task_latency_queue": [
+    {
+     "count": 50368,
+     "mean_ms": 497.588,
+     "op": "TransferActiveTaskWorkflowTask/TransferActiveTaskWorkflowTask",
+     "per_run": 5.04,
+     "total_s": 25062.5
+    },
+    {
+     "count": 10000,
+     "mean_ms": 1663.075,
+     "op": "VisibilityTaskStartExecution/VisibilityTaskStartExecution",
+     "per_run": 1,
+     "total_s": 16630.75
+    },
+    {
+     "count": 38827,
+     "mean_ms": 172.517,
+     "op": "TransferActiveTaskActivity/TransferActiveTaskActivity",
+     "per_run": 3.88,
+     "total_s": 6698.3
+    },
+    {
+     "count": 10000,
+     "mean_ms": 470.285,
+     "op": "VisibilityTaskUpsertExecution/VisibilityTaskUpsertExecution",
+     "per_run": 1,
+     "total_s": 4702.85
+    },
+    {
+     "count": 10000,
+     "mean_ms": 115.853,
+     "op": "VisibilityTaskCloseExecution/VisibilityTaskCloseExecution",
+     "per_run": 1,
+     "total_s": 1158.53
+    },
+    {
+     "count": 10000,
+     "mean_ms": 112.291,
+     "op": "TransferActiveTaskCloseExecution/TransferActiveTaskCloseExecution",
+     "per_run": 1,
+     "total_s": 1122.91
+    },
+    {
+     "count": 1409,
+     "mean_ms": 170.986,
+     "op": "TimerActiveTaskWorkflowTaskTimeout/TimerActiveTaskWorkflowTaskTimeout",
+     "per_run": 0.14,
+     "total_s": 240.92
+    },
+    {
+     "count": 2,
+     "mean_ms": 557.561,
+     "op": "TimerActiveTaskActivityTimeout/TimerActiveTaskActivityTimeout",
+     "per_run": 0,
+     "total_s": 1.12
+    }
+   ],
+   "history task_latency_schedule": [
+    {
+     "count": 12003,
+     "mean_ms": 607.001,
+     "op": "VisibilityTaskStartExecution/VisibilityTaskStartExecution",
+     "per_run": 1.2,
+     "total_s": 7285.84
+    },
+    {
+     "count": 51583,
+     "mean_ms": 136.374,
+     "op": "TransferActiveTaskWorkflowTask/TransferActiveTaskWorkflowTask",
+     "per_run": 5.16,
+     "total_s": 7034.57
+    },
+    {
+     "count": 10005,
+     "mean_ms": 161.148,
+     "op": "VisibilityTaskUpsertExecution/VisibilityTaskUpsertExecution",
+     "per_run": 1,
+     "total_s": 1612.29
+    },
+    {
+     "count": 38827,
+     "mean_ms": 21.502,
+     "op": "TransferActiveTaskActivity/TransferActiveTaskActivity",
+     "per_run": 3.88,
+     "total_s": 834.84
+    },
+    {
+     "count": 83262,
+     "mean_ms": 0.665,
+     "op": "TimerActiveTaskWorkflowTaskTimeout/TimerActiveTaskWorkflowTaskTimeout",
+     "per_run": 8.33,
+     "total_s": 55.39
+    },
+    {
+     "count": 14591,
+     "mean_ms": 0.597,
+     "op": "TimerActiveTaskActivityTimeout/TimerActiveTaskActivityTimeout",
+     "per_run": 1.46,
+     "total_s": 8.71
+    },
+    {
+     "count": 10000,
+     "mean_ms": 0.098,
+     "op": "VisibilityTaskCloseExecution/VisibilityTaskCloseExecution",
+     "per_run": 1,
+     "total_s": 0.98
+    },
+    {
+     "count": 10000,
+     "mean_ms": 0.056,
+     "op": "TransferActiveTaskCloseExecution/TransferActiveTaskCloseExecution",
+     "per_run": 1,
+     "total_s": 0.56
+    }
+   ],
+   "matching persistence_latency": [
+    {
+     "count": 46086,
+     "mean_ms": 2.501,
+     "op": "CreateTasks",
+     "per_run": 4.61,
+     "total_s": 115.27
+    },
+    {
+     "count": 1069,
+     "mean_ms": 14.416,
+     "op": "CompleteTasksLessThan",
+     "per_run": 0.11,
+     "total_s": 15.41
+    },
+    {
+     "count": 113,
+     "mean_ms": 2.52,
+     "op": "UpdateTaskQueue",
+     "per_run": 0.01,
+     "total_s": 0.28
+    },
+    {
+     "count": 52,
+     "mean_ms": 2.96,
+     "op": "GetTasks",
+     "per_run": 0.01,
+     "total_s": 0.15
+    },
+    {
+     "count": 100,
+     "mean_ms": 0.596,
+     "op": "GetTaskQueue",
+     "per_run": 0.01,
+     "total_s": 0.06
+    },
+    {
+     "count": 54,
+     "mean_ms": 0.702,
+     "op": "ListNamespaces",
+     "per_run": 0.01,
+     "total_s": 0.04
+    },
+    {
+     "count": 8,
+     "mean_ms": 2.549,
+     "op": "UpsertClusterMembership",
+     "per_run": 0,
+     "total_s": 0.02
+    },
+    {
+     "count": 11,
+     "mean_ms": 1.341,
+     "op": "ListNexusEndpoints",
+     "per_run": 0,
+     "total_s": 0.01
+    },
+    {
+     "count": 2,
+     "mean_ms": 3.259,
+     "op": "GetTaskQueueUserData",
+     "per_run": 0,
+     "total_s": 0.01
+    },
+    {
+     "count": 1,
+     "mean_ms": 3.967,
+     "op": "ListClusterMetadata",
+     "per_run": 0,
+     "total_s": 0
+    }
+   ],
+   "matching service_latency": [
+    {
+     "count": 50195,
+     "mean_ms": 405.548,
+     "op": "PollWorkflowTaskQueue",
+     "per_run": 5.02,
+     "total_s": 20356.5
+    },
+    {
+     "count": 38985,
+     "mean_ms": 204.067,
+     "op": "PollActivityTaskQueue",
+     "per_run": 3.9,
+     "total_s": 7955.53
+    },
+    {
+     "count": 50424,
+     "mean_ms": 79.08,
+     "op": "AddWorkflowTask",
+     "per_run": 5.04,
+     "total_s": 3987.53
+    },
+    {
+     "count": 39151,
+     "mean_ms": 4.367,
+     "op": "AddActivityTask",
+     "per_run": 3.92,
+     "total_s": 170.98
+    },
+    {
+     "count": 10,
+     "mean_ms": 14195.281,
+     "op": "GetTaskQueueUserData",
+     "per_run": 0,
+     "total_s": 141.95
+    },
+    {
+     "count": 4,
+     "mean_ms": 0.018,
+     "op": "RecordWorkerHeartbeat",
+     "per_run": 0,
+     "total_s": 0
+    }
+   ],
+   "worker persistence_latency": [
+    {
+     "count": 54,
+     "mean_ms": 0.453,
+     "op": "ListNamespaces",
+     "per_run": 0.01,
+     "total_s": 0.02
+    },
+    {
+     "count": 9,
+     "mean_ms": 2.489,
+     "op": "UpsertClusterMembership",
+     "per_run": 0,
+     "total_s": 0.02
+    },
+    {
+     "count": 1,
+     "mean_ms": 1.099,
+     "op": "ListClusterMetadata",
+     "per_run": 0,
+     "total_s": 0
+    }
+   ]
+  },
+  "memory": {
+   "engine": {
+    "anon_mean_mb": 1343.1,
+    "anon_peak_mb": 1482,
+    "current_mean_mb": 1479.8,
+    "current_peak_mb": 1668.4,
+    "file_mean_mb": 3.9,
+    "file_peak_mb": 4,
+    "samples": 108,
+    "shmem_mean_mb": 0,
+    "shmem_peak_mb": 0
+   },
+   "loadgen": {
+    "anon_mean_mb": 31.7,
+    "anon_peak_mb": 43.1,
+    "current_mean_mb": 41.3,
+    "current_peak_mb": 47.7,
+    "file_mean_mb": 0,
+    "file_peak_mb": 0,
+    "samples": 108,
+    "shmem_mean_mb": 0,
+    "shmem_peak_mb": 0
+   },
+   "postgres": {
+    "anon_mean_mb": 227.1,
+    "anon_peak_mb": 248.3,
+    "current_mean_mb": 1730.8,
+    "current_peak_mb": 2048,
+    "file_mean_mb": 1389.2,
+    "file_peak_mb": 1686.5,
+    "samples": 108,
+    "shmem_mean_mb": 402.5,
+    "shmem_peak_mb": 558.6
+   }
+  }
+ },
+ "series": [
+  {
+   "s": 0,
+   "runs_started": 2068,
+   "runs_done": 0,
+   "steps_started": 8,
+   "steps_waiting": 0,
+   "wts_waiting": 2064,
+   "open_runs": 2068,
+   "slots_in_use": 1,
+   "pg_busy": 16,
+   "cores": {
+    "engine": 1.34,
+    "loadgen": 0.2,
+    "postgres": 1.32
+   }
+  },
+  {
+   "s": 1,
+   "runs_started": 1782,
+   "runs_done": 0,
+   "steps_started": 29,
+   "steps_waiting": 0,
+   "wts_waiting": 3819,
+   "open_runs": 3850,
+   "slots_in_use": 2.6,
+   "pg_busy": 13.7,
+   "cores": {
+    "engine": 1.71,
+    "loadgen": 0.18,
+    "postgres": 1.7
+   }
+  },
+  {
+   "s": 2,
+   "runs_started": 1335,
+   "runs_done": 0,
+   "steps_started": 172,
+   "steps_waiting": 0,
+   "wts_waiting": 5060,
+   "open_runs": 5185,
+   "slots_in_use": 18.4,
+   "pg_busy": 20.9,
+   "cores": {
+    "engine": 1.78,
+    "loadgen": 0.16,
+    "postgres": 1.64
+   }
+  },
+  {
+   "s": 3,
+   "runs_started": 1003,
+   "runs_done": 0,
+   "steps_started": 174,
+   "steps_waiting": 69,
+   "wts_waiting": 5980,
+   "open_runs": 6188,
+   "slots_in_use": 49,
+   "pg_busy": 12.5,
+   "cores": {
+    "engine": 1.71,
+    "loadgen": 0.13,
+    "postgres": 1.58
+   }
+  },
+  {
+   "s": 4,
+   "runs_started": 952,
+   "runs_done": 0,
+   "steps_started": 174,
+   "steps_waiting": 200,
+   "wts_waiting": 6787,
+   "open_runs": 7140,
+   "slots_in_use": 49.6,
+   "pg_busy": 13.2,
+   "cores": {
+    "engine": 1.74,
+    "loadgen": 0.11,
+    "postgres": 1.64
+   }
+  },
+  {
+   "s": 5,
+   "runs_started": 759,
+   "runs_done": 0,
+   "steps_started": 151,
+   "steps_waiting": 328,
+   "wts_waiting": 7415,
+   "open_runs": 7899,
+   "slots_in_use": 53,
+   "pg_busy": 17.5,
+   "cores": {
+    "engine": 1.74,
+    "loadgen": 0.11,
+    "postgres": 1.72
+   }
+  },
+  {
+   "s": 6,
+   "runs_started": 751,
+   "runs_done": 0,
+   "steps_started": 165,
+   "steps_waiting": 466,
+   "wts_waiting": 8023,
+   "open_runs": 8650,
+   "slots_in_use": 60.8,
+   "pg_busy": 18.7,
+   "cores": {
+    "engine": 1.82,
+    "loadgen": 0.1,
+    "postgres": 1.69
+   }
+  },
+  {
+   "s": 7,
+   "runs_started": 741,
+   "runs_done": 0,
+   "steps_started": 180,
+   "steps_waiting": 606,
+   "wts_waiting": 8630,
+   "open_runs": 9391,
+   "slots_in_use": 54.7,
+   "pg_busy": 28.8,
+   "cores": {
+    "engine": 1.85,
+    "loadgen": 0.1,
+    "postgres": 1.67
+   }
+  },
+  {
+   "s": 8,
+   "runs_started": 609,
+   "runs_done": 0,
+   "steps_started": 152,
+   "steps_waiting": 760,
+   "wts_waiting": 9142,
+   "open_runs": 10000,
+   "slots_in_use": 57,
+   "pg_busy": 14,
+   "cores": {
+    "engine": 1.77,
+    "loadgen": 0.1,
+    "postgres": 1.69
+   }
+  },
+  {
+   "s": 9,
+   "runs_started": 0,
+   "runs_done": 1,
+   "steps_started": 247,
+   "steps_waiting": 925,
+   "wts_waiting": 9049,
+   "open_runs": 9999,
+   "slots_in_use": 57.7,
+   "pg_busy": 16.7,
+   "cores": {
+    "engine": 1.78,
+    "loadgen": 0.03,
+    "postgres": 1.69
+   }
+  },
+  {
+   "s": 10,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 350,
+   "steps_waiting": 1208,
+   "wts_waiting": 8798,
+   "open_runs": 9999,
+   "slots_in_use": 60.8,
+   "pg_busy": 29.7,
+   "cores": {
+    "engine": 1.79,
+    "loadgen": 0,
+    "postgres": 1.75
+   }
+  },
+  {
+   "s": 11,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 353,
+   "steps_waiting": 1562,
+   "wts_waiting": 8474,
+   "open_runs": 9999,
+   "slots_in_use": 60.2,
+   "pg_busy": 18.8,
+   "cores": {
+    "engine": 1.84,
+    "loadgen": 0,
+    "postgres": 1.72
+   }
+  },
+  {
+   "s": 12,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 383,
+   "steps_waiting": 1892,
+   "wts_waiting": 8135,
+   "open_runs": 9999,
+   "slots_in_use": 58.1,
+   "pg_busy": 6.5,
+   "cores": {
+    "engine": 1.95,
+    "loadgen": 0,
+    "postgres": 1.66
+   }
+  },
+  {
+   "s": 13,
+   "runs_started": 0,
+   "runs_done": 2,
+   "steps_started": 251,
+   "steps_waiting": 2194,
+   "wts_waiting": 7838,
+   "open_runs": 9997,
+   "slots_in_use": 60.7,
+   "pg_busy": 10.1,
+   "cores": {
+    "engine": 1.76,
+    "loadgen": 0,
+    "postgres": 1.32
+   }
+  },
+  {
+   "s": 14,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 315,
+   "steps_waiting": 2555,
+   "wts_waiting": 7460,
+   "open_runs": 9997,
+   "slots_in_use": 60.8,
+   "pg_busy": 4,
+   "cores": {
+    "engine": 1.88,
+    "loadgen": 0,
+    "postgres": 1.5
+   }
+  },
+  {
+   "s": 15,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 336,
+   "steps_waiting": 2993,
+   "wts_waiting": 7030,
+   "open_runs": 9997,
+   "slots_in_use": 58.5,
+   "pg_busy": 13.4,
+   "cores": {
+    "engine": 1.84,
+    "loadgen": 0,
+    "postgres": 1.76
+   }
+  },
+  {
+   "s": 16,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 318,
+   "steps_waiting": 3402,
+   "wts_waiting": 6621,
+   "open_runs": 9997,
+   "slots_in_use": 60.9,
+   "pg_busy": 7.9,
+   "cores": {
+    "engine": 1.93,
+    "loadgen": 0,
+    "postgres": 1.52
+   }
+  },
+  {
+   "s": 17,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 286,
+   "steps_waiting": 3780,
+   "wts_waiting": 6330,
+   "open_runs": 9997,
+   "slots_in_use": 60.5,
+   "pg_busy": 7,
+   "cores": {
+    "engine": 1.9,
+    "loadgen": 0,
+    "postgres": 1.47
+   }
+  },
+  {
+   "s": 18,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 281,
+   "steps_waiting": 4117,
+   "wts_waiting": 5980,
+   "open_runs": 9997,
+   "slots_in_use": 58.8,
+   "pg_busy": 13.3,
+   "cores": {
+    "engine": 1.88,
+    "loadgen": 0,
+    "postgres": 1.71
+   }
+  },
+  {
+   "s": 19,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 329,
+   "steps_waiting": 4582,
+   "wts_waiting": 5541,
+   "open_runs": 9997,
+   "slots_in_use": 61,
+   "pg_busy": 20.6,
+   "cores": {
+    "engine": 1.83,
+    "loadgen": 0,
+    "postgres": 1.66
+   }
+  },
+  {
+   "s": 20,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 250,
+   "steps_waiting": 4957,
+   "wts_waiting": 5188,
+   "open_runs": 9997,
+   "slots_in_use": 58.4,
+   "pg_busy": 13.9,
+   "cores": {
+    "engine": 1.91,
+    "loadgen": 0,
+    "postgres": 1.56
+   }
+  },
+  {
+   "s": 21,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 251,
+   "steps_waiting": 5345,
+   "wts_waiting": 4798,
+   "open_runs": 9997,
+   "slots_in_use": 58.9,
+   "pg_busy": 10,
+   "cores": {
+    "engine": 1.83,
+    "loadgen": 0,
+    "postgres": 1.16
+   }
+  },
+  {
+   "s": 22,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 307,
+   "steps_waiting": 5833,
+   "wts_waiting": 4290,
+   "open_runs": 9997,
+   "slots_in_use": 60.8,
+   "pg_busy": 7,
+   "cores": {
+    "engine": 1.9,
+    "loadgen": 0,
+    "postgres": 1.3
+   }
+  },
+  {
+   "s": 23,
+   "runs_started": 0,
+   "runs_done": 1,
+   "steps_started": 270,
+   "steps_waiting": 6295,
+   "wts_waiting": 3830,
+   "open_runs": 9996,
+   "slots_in_use": 59.4,
+   "pg_busy": 8.8,
+   "cores": {
+    "engine": 1.96,
+    "loadgen": 0,
+    "postgres": 1.12
+   }
+  },
+  {
+   "s": 24,
+   "runs_started": 0,
+   "runs_done": 1,
+   "steps_started": 238,
+   "steps_waiting": 6737,
+   "wts_waiting": 3383,
+   "open_runs": 9995,
+   "slots_in_use": 57.2,
+   "pg_busy": 3.2,
+   "cores": {
+    "engine": 1.98,
+    "loadgen": 0,
+    "postgres": 1.05
+   }
+  },
+  {
+   "s": 25,
+   "runs_started": 0,
+   "runs_done": 1,
+   "steps_started": 258,
+   "steps_waiting": 7240,
+   "wts_waiting": 2883,
+   "open_runs": 9994,
+   "slots_in_use": 60.1,
+   "pg_busy": 4.7,
+   "cores": {
+    "engine": 1.97,
+    "loadgen": 0,
+    "postgres": 1.25
+   }
+  },
+  {
+   "s": 26,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 275,
+   "steps_waiting": 7754,
+   "wts_waiting": 2366,
+   "open_runs": 9994,
+   "slots_in_use": 61.2,
+   "pg_busy": 5.8,
+   "cores": {
+    "engine": 1.96,
+    "loadgen": 0,
+    "postgres": 1.14
+   }
+  },
+  {
+   "s": 27,
+   "runs_started": 0,
+   "runs_done": 1,
+   "steps_started": 240,
+   "steps_waiting": 8181,
+   "wts_waiting": 1937,
+   "open_runs": 9993,
+   "slots_in_use": 58.8,
+   "pg_busy": 2.1,
+   "cores": {
+    "engine": 1.96,
+    "loadgen": 0,
+    "postgres": 1.08
+   }
+  },
+  {
+   "s": 28,
+   "runs_started": 0,
+   "runs_done": 2,
+   "steps_started": 261,
+   "steps_waiting": 8615,
+   "wts_waiting": 1507,
+   "open_runs": 9991,
+   "slots_in_use": 59.7,
+   "pg_busy": 8.8,
+   "cores": {
+    "engine": 1.94,
+    "loadgen": 0,
+    "postgres": 1.11
+   }
+  },
+  {
+   "s": 29,
+   "runs_started": 0,
+   "runs_done": 3,
+   "steps_started": 295,
+   "steps_waiting": 9063,
+   "wts_waiting": 1069,
+   "open_runs": 9988,
+   "slots_in_use": 57.9,
+   "pg_busy": 1.3,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 1.11
+   }
+  },
+  {
+   "s": 30,
+   "runs_started": 0,
+   "runs_done": 1,
+   "steps_started": 233,
+   "steps_waiting": 9356,
+   "wts_waiting": 800,
+   "open_runs": 9987,
+   "slots_in_use": 58.6,
+   "pg_busy": 7.3,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 0.88
+   }
+  },
+  {
+   "s": 31,
+   "runs_started": 0,
+   "runs_done": 6,
+   "steps_started": 508,
+   "steps_waiting": 9563,
+   "wts_waiting": 648,
+   "open_runs": 9981,
+   "slots_in_use": 52.3,
+   "pg_busy": 3.7,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 1.03
+   }
+  },
+  {
+   "s": 32,
+   "runs_started": 0,
+   "runs_done": 9,
+   "steps_started": 392,
+   "steps_waiting": 9643,
+   "wts_waiting": 571,
+   "open_runs": 9972,
+   "slots_in_use": 57.4,
+   "pg_busy": 1.8,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.77
+   }
+  },
+  {
+   "s": 33,
+   "runs_started": 0,
+   "runs_done": 6,
+   "steps_started": 398,
+   "steps_waiting": 9754,
+   "wts_waiting": 444,
+   "open_runs": 9966,
+   "slots_in_use": 54.9,
+   "pg_busy": 0.8,
+   "cores": {
+    "engine": 1.98,
+    "loadgen": 0,
+    "postgres": 0.82
+   }
+  },
+  {
+   "s": 34,
+   "runs_started": 0,
+   "runs_done": 4,
+   "steps_started": 335,
+   "steps_waiting": 9834,
+   "wts_waiting": 375,
+   "open_runs": 9962,
+   "slots_in_use": 57.1,
+   "pg_busy": 0.6,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 0.7
+   }
+  },
+  {
+   "s": 35,
+   "runs_started": 0,
+   "runs_done": 9,
+   "steps_started": 417,
+   "steps_waiting": 9803,
+   "wts_waiting": 449,
+   "open_runs": 9953,
+   "slots_in_use": 52,
+   "pg_busy": 1.1,
+   "cores": {
+    "engine": 1.98,
+    "loadgen": 0.01,
+    "postgres": 0.8
+   }
+  },
+  {
+   "s": 36,
+   "runs_started": 0,
+   "runs_done": 5,
+   "steps_started": 439,
+   "steps_waiting": 9803,
+   "wts_waiting": 424,
+   "open_runs": 9948,
+   "slots_in_use": 59.2,
+   "pg_busy": 0.9,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.92
+   }
+  },
+  {
+   "s": 37,
+   "runs_started": 0,
+   "runs_done": 6,
+   "steps_started": 419,
+   "steps_waiting": 9762,
+   "wts_waiting": 446,
+   "open_runs": 9942,
+   "slots_in_use": 59.8,
+   "pg_busy": 1,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.72
+   }
+  },
+  {
+   "s": 38,
+   "runs_started": 0,
+   "runs_done": 10,
+   "steps_started": 441,
+   "steps_waiting": 9824,
+   "wts_waiting": 381,
+   "open_runs": 9932,
+   "slots_in_use": 53.9,
+   "pg_busy": 2.3,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 0.82
+   }
+  },
+  {
+   "s": 39,
+   "runs_started": 0,
+   "runs_done": 9,
+   "steps_started": 393,
+   "steps_waiting": 9746,
+   "wts_waiting": 432,
+   "open_runs": 9923,
+   "slots_in_use": 56.8,
+   "pg_busy": 1,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.6
+   }
+  },
+  {
+   "s": 40,
+   "runs_started": 0,
+   "runs_done": 9,
+   "steps_started": 458,
+   "steps_waiting": 9776,
+   "wts_waiting": 417,
+   "open_runs": 9914,
+   "slots_in_use": 57.2,
+   "pg_busy": 2.1,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.8
+   }
+  },
+  {
+   "s": 41,
+   "runs_started": 0,
+   "runs_done": 7,
+   "steps_started": 347,
+   "steps_waiting": 9729,
+   "wts_waiting": 428,
+   "open_runs": 9907,
+   "slots_in_use": 56.1,
+   "pg_busy": 0.4,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.59
+   }
+  },
+  {
+   "s": 42,
+   "runs_started": 0,
+   "runs_done": 12,
+   "steps_started": 514,
+   "steps_waiting": 9731,
+   "wts_waiting": 407,
+   "open_runs": 9895,
+   "slots_in_use": 52.6,
+   "pg_busy": 1.2,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.85
+   }
+  },
+  {
+   "s": 43,
+   "runs_started": 0,
+   "runs_done": 5,
+   "steps_started": 284,
+   "steps_waiting": 9721,
+   "wts_waiting": 448,
+   "open_runs": 9890,
+   "slots_in_use": 58.9,
+   "pg_busy": 0.6,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.54
+   }
+  },
+  {
+   "s": 44,
+   "runs_started": 0,
+   "runs_done": 13,
+   "steps_started": 523,
+   "steps_waiting": 9761,
+   "wts_waiting": 397,
+   "open_runs": 9877,
+   "slots_in_use": 48.4,
+   "pg_busy": 3.5,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.9
+   }
+  },
+  {
+   "s": 45,
+   "runs_started": 0,
+   "runs_done": 21,
+   "steps_started": 313,
+   "steps_waiting": 9682,
+   "wts_waiting": 423,
+   "open_runs": 9856,
+   "slots_in_use": 58.2,
+   "pg_busy": 0.7,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.53
+   }
+  },
+  {
+   "s": 46,
+   "runs_started": 0,
+   "runs_done": 17,
+   "steps_started": 476,
+   "steps_waiting": 9707,
+   "wts_waiting": 411,
+   "open_runs": 9839,
+   "slots_in_use": 53.3,
+   "pg_busy": 0.9,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.85
+   }
+  },
+  {
+   "s": 47,
+   "runs_started": 0,
+   "runs_done": 8,
+   "steps_started": 338,
+   "steps_waiting": 9700,
+   "wts_waiting": 382,
+   "open_runs": 9831,
+   "slots_in_use": 57.1,
+   "pg_busy": 0.7,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.64
+   }
+  },
+  {
+   "s": 48,
+   "runs_started": 0,
+   "runs_done": 15,
+   "steps_started": 429,
+   "steps_waiting": 9644,
+   "wts_waiting": 440,
+   "open_runs": 9816,
+   "slots_in_use": 59.6,
+   "pg_busy": 1.3,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.7
+   }
+  },
+  {
+   "s": 49,
+   "runs_started": 0,
+   "runs_done": 14,
+   "steps_started": 316,
+   "steps_waiting": 9649,
+   "wts_waiting": 426,
+   "open_runs": 9802,
+   "slots_in_use": 57,
+   "pg_busy": 0.2,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.62
+   }
+  },
+  {
+   "s": 50,
+   "runs_started": 0,
+   "runs_done": 19,
+   "steps_started": 452,
+   "steps_waiting": 9624,
+   "wts_waiting": 444,
+   "open_runs": 9783,
+   "slots_in_use": 55.3,
+   "pg_busy": 0.7,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.82
+   }
+  },
+  {
+   "s": 51,
+   "runs_started": 0,
+   "runs_done": 13,
+   "steps_started": 403,
+   "steps_waiting": 9626,
+   "wts_waiting": 428,
+   "open_runs": 9770,
+   "slots_in_use": 58.9,
+   "pg_busy": 2.2,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.75
+   }
+  },
+  {
+   "s": 52,
+   "runs_started": 0,
+   "runs_done": 13,
+   "steps_started": 369,
+   "steps_waiting": 9559,
+   "wts_waiting": 423,
+   "open_runs": 9757,
+   "slots_in_use": 59.2,
+   "pg_busy": 0.9,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.66
+   }
+  },
+  {
+   "s": 53,
+   "runs_started": 0,
+   "runs_done": 14,
+   "steps_started": 435,
+   "steps_waiting": 9615,
+   "wts_waiting": 397,
+   "open_runs": 9743,
+   "slots_in_use": 55.9,
+   "pg_busy": 1.2,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.83
+   }
+  },
+  {
+   "s": 54,
+   "runs_started": 0,
+   "runs_done": 10,
+   "steps_started": 322,
+   "steps_waiting": 9541,
+   "wts_waiting": 424,
+   "open_runs": 9733,
+   "slots_in_use": 60.5,
+   "pg_busy": 0.9,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.56
+   }
+  },
+  {
+   "s": 55,
+   "runs_started": 0,
+   "runs_done": 35,
+   "steps_started": 454,
+   "steps_waiting": 9530,
+   "wts_waiting": 423,
+   "open_runs": 9698,
+   "slots_in_use": 57.2,
+   "pg_busy": 1.4,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.82
+   }
+  },
+  {
+   "s": 56,
+   "runs_started": 0,
+   "runs_done": 19,
+   "steps_started": 297,
+   "steps_waiting": 9499,
+   "wts_waiting": 431,
+   "open_runs": 9679,
+   "slots_in_use": 58.8,
+   "pg_busy": 0.4,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.57
+   }
+  },
+  {
+   "s": 57,
+   "runs_started": 0,
+   "runs_done": 85,
+   "steps_started": 515,
+   "steps_waiting": 9434,
+   "wts_waiting": 403,
+   "open_runs": 9594,
+   "slots_in_use": 54.9,
+   "pg_busy": 1.3,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.96
+   }
+  },
+  {
+   "s": 58,
+   "runs_started": 0,
+   "runs_done": 41,
+   "steps_started": 303,
+   "steps_waiting": 9378,
+   "wts_waiting": 402,
+   "open_runs": 9553,
+   "slots_in_use": 61.6,
+   "pg_busy": 0.9,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.59
+   }
+  },
+  {
+   "s": 59,
+   "runs_started": 0,
+   "runs_done": 54,
+   "steps_started": 472,
+   "steps_waiting": 9353,
+   "wts_waiting": 433,
+   "open_runs": 9499,
+   "slots_in_use": 55.4,
+   "pg_busy": 0.5,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.87
+   }
+  },
+  {
+   "s": 60,
+   "runs_started": 0,
+   "runs_done": 32,
+   "steps_started": 308,
+   "steps_waiting": 9299,
+   "wts_waiting": 403,
+   "open_runs": 9467,
+   "slots_in_use": 58.8,
+   "pg_busy": 1.2,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 0.61
+   }
+  },
+  {
+   "s": 61,
+   "runs_started": 0,
+   "runs_done": 67,
+   "steps_started": 472,
+   "steps_waiting": 9244,
+   "wts_waiting": 437,
+   "open_runs": 9400,
+   "slots_in_use": 52.9,
+   "pg_busy": 1.9,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.82
+   }
+  },
+  {
+   "s": 62,
+   "runs_started": 0,
+   "runs_done": 61,
+   "steps_started": 365,
+   "steps_waiting": 9166,
+   "wts_waiting": 421,
+   "open_runs": 9339,
+   "slots_in_use": 58.1,
+   "pg_busy": 0.7,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.67
+   }
+  },
+  {
+   "s": 63,
+   "runs_started": 0,
+   "runs_done": 40,
+   "steps_started": 372,
+   "steps_waiting": 9120,
+   "wts_waiting": 437,
+   "open_runs": 9299,
+   "slots_in_use": 57.5,
+   "pg_busy": 1.2,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.66
+   }
+  },
+  {
+   "s": 64,
+   "runs_started": 0,
+   "runs_done": 31,
+   "steps_started": 330,
+   "steps_waiting": 9100,
+   "wts_waiting": 431,
+   "open_runs": 9268,
+   "slots_in_use": 58.8,
+   "pg_busy": 1.3,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.66
+   }
+  },
+  {
+   "s": 65,
+   "runs_started": 0,
+   "runs_done": 55,
+   "steps_started": 409,
+   "steps_waiting": 9062,
+   "wts_waiting": 445,
+   "open_runs": 9213,
+   "slots_in_use": 53.1,
+   "pg_busy": 1.8,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.63
+   }
+  },
+  {
+   "s": 66,
+   "runs_started": 0,
+   "runs_done": 48,
+   "steps_started": 379,
+   "steps_waiting": 9024,
+   "wts_waiting": 423,
+   "open_runs": 9165,
+   "slots_in_use": 59.4,
+   "pg_busy": 0.3,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.73
+   }
+  },
+  {
+   "s": 67,
+   "runs_started": 0,
+   "runs_done": 48,
+   "steps_started": 356,
+   "steps_waiting": 8951,
+   "wts_waiting": 420,
+   "open_runs": 9117,
+   "slots_in_use": 57.7,
+   "pg_busy": 0.2,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.72
+   }
+  },
+  {
+   "s": 68,
+   "runs_started": 0,
+   "runs_done": 71,
+   "steps_started": 422,
+   "steps_waiting": 8914,
+   "wts_waiting": 406,
+   "open_runs": 9046,
+   "slots_in_use": 58.1,
+   "pg_busy": 1.2,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 0.64
+   }
+  },
+  {
+   "s": 69,
+   "runs_started": 0,
+   "runs_done": 58,
+   "steps_started": 398,
+   "steps_waiting": 8811,
+   "wts_waiting": 429,
+   "open_runs": 8988,
+   "slots_in_use": 48.9,
+   "pg_busy": 3.5,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.81
+   }
+  },
+  {
+   "s": 70,
+   "runs_started": 0,
+   "runs_done": 80,
+   "steps_started": 459,
+   "steps_waiting": 8763,
+   "wts_waiting": 401,
+   "open_runs": 8908,
+   "slots_in_use": 58.4,
+   "pg_busy": 7.7,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.65
+   }
+  },
+  {
+   "s": 71,
+   "runs_started": 0,
+   "runs_done": 35,
+   "steps_started": 291,
+   "steps_waiting": 8683,
+   "wts_waiting": 412,
+   "open_runs": 8873,
+   "slots_in_use": 57,
+   "pg_busy": 0.4,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.92
+   }
+  },
+  {
+   "s": 72,
+   "runs_started": 0,
+   "runs_done": 78,
+   "steps_started": 485,
+   "steps_waiting": 8641,
+   "wts_waiting": 422,
+   "open_runs": 8795,
+   "slots_in_use": 57.7,
+   "pg_busy": 1.6,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.51
+   }
+  },
+  {
+   "s": 73,
+   "runs_started": 0,
+   "runs_done": 38,
+   "steps_started": 227,
+   "steps_waiting": 8596,
+   "wts_waiting": 430,
+   "open_runs": 8757,
+   "slots_in_use": 60.9,
+   "pg_busy": 0.2,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.81
+   }
+  },
+  {
+   "s": 74,
+   "runs_started": 0,
+   "runs_done": 73,
+   "steps_started": 470,
+   "steps_waiting": 8532,
+   "wts_waiting": 431,
+   "open_runs": 8684,
+   "slots_in_use": 53.1,
+   "pg_busy": 0.8,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.52
+   }
+  },
+  {
+   "s": 75,
+   "runs_started": 0,
+   "runs_done": 49,
+   "steps_started": 320,
+   "steps_waiting": 8475,
+   "wts_waiting": 414,
+   "open_runs": 8635,
+   "slots_in_use": 56.2,
+   "pg_busy": 2.3,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.82
+   }
+  },
+  {
+   "s": 76,
+   "runs_started": 0,
+   "runs_done": 65,
+   "steps_started": 404,
+   "steps_waiting": 8393,
+   "wts_waiting": 437,
+   "open_runs": 8570,
+   "slots_in_use": 60.3,
+   "pg_busy": 2.2,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.69
+   }
+  },
+  {
+   "s": 77,
+   "runs_started": 0,
+   "runs_done": 73,
+   "steps_started": 323,
+   "steps_waiting": 8342,
+   "wts_waiting": 391,
+   "open_runs": 8497,
+   "slots_in_use": 60.6,
+   "pg_busy": 0.1,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.71
+   }
+  },
+  {
+   "s": 78,
+   "runs_started": 0,
+   "runs_done": 66,
+   "steps_started": 406,
+   "steps_waiting": 8244,
+   "wts_waiting": 445,
+   "open_runs": 8431,
+   "slots_in_use": 58.6,
+   "pg_busy": 0.9,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.74
+   }
+  },
+  {
+   "s": 79,
+   "runs_started": 0,
+   "runs_done": 133,
+   "steps_started": 499,
+   "steps_waiting": 8143,
+   "wts_waiting": 421,
+   "open_runs": 8298,
+   "slots_in_use": 54.5,
+   "pg_busy": 2.6,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.7
+   }
+  },
+  {
+   "s": 80,
+   "runs_started": 0,
+   "runs_done": 85,
+   "steps_started": 324,
+   "steps_waiting": 8024,
+   "wts_waiting": 427,
+   "open_runs": 8213,
+   "slots_in_use": 60.1,
+   "pg_busy": 2.3,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.97
+   }
+  },
+  {
+   "s": 81,
+   "runs_started": 0,
+   "runs_done": 127,
+   "steps_started": 440,
+   "steps_waiting": 7905,
+   "wts_waiting": 436,
+   "open_runs": 8086,
+   "slots_in_use": 57.5,
+   "pg_busy": 1.9,
+   "cores": {
+    "engine": 1.98,
+    "loadgen": 0,
+    "postgres": 0.87
+   }
+  },
+  {
+   "s": 82,
+   "runs_started": 0,
+   "runs_done": 165,
+   "steps_started": 458,
+   "steps_waiting": 7743,
+   "wts_waiting": 431,
+   "open_runs": 7921,
+   "slots_in_use": 58.8,
+   "pg_busy": 3.8,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.92
+   }
+  },
+  {
+   "s": 83,
+   "runs_started": 0,
+   "runs_done": 122,
+   "steps_started": 375,
+   "steps_waiting": 7604,
+   "wts_waiting": 424,
+   "open_runs": 7799,
+   "slots_in_use": 56.8,
+   "pg_busy": 0.7,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.95
+   }
+  },
+  {
+   "s": 84,
+   "runs_started": 0,
+   "runs_done": 212,
+   "steps_started": 519,
+   "steps_waiting": 7403,
+   "wts_waiting": 430,
+   "open_runs": 7587,
+   "slots_in_use": 55.3,
+   "pg_busy": 1.1,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.8
+   }
+  },
+  {
+   "s": 85,
+   "runs_started": 0,
+   "runs_done": 225,
+   "steps_started": 528,
+   "steps_waiting": 7182,
+   "wts_waiting": 446,
+   "open_runs": 7362,
+   "slots_in_use": 61.4,
+   "pg_busy": 2.9,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 0.94
+   }
+  },
+  {
+   "s": 86,
+   "runs_started": 0,
+   "runs_done": 171,
+   "steps_started": 442,
+   "steps_waiting": 7018,
+   "wts_waiting": 429,
+   "open_runs": 7191,
+   "slots_in_use": 62.2,
+   "pg_busy": 2.2,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 1.05
+   }
+  },
+  {
+   "s": 87,
+   "runs_started": 0,
+   "runs_done": 172,
+   "steps_started": 445,
+   "steps_waiting": 6815,
+   "wts_waiting": 430,
+   "open_runs": 7019,
+   "slots_in_use": 59.1,
+   "pg_busy": 0.7,
+   "cores": {
+    "engine": 2,
+    "loadgen": 0,
+    "postgres": 0.88
+   }
+  },
+  {
+   "s": 88,
+   "runs_started": 0,
+   "runs_done": 238,
+   "steps_started": 523,
+   "steps_waiting": 6595,
+   "wts_waiting": 443,
+   "open_runs": 6781,
+   "slots_in_use": 64.8,
+   "pg_busy": 3,
+   "cores": {
+    "engine": 1.98,
+    "loadgen": 0,
+    "postgres": 0.88
+   }
+  },
+  {
+   "s": 89,
+   "runs_started": 0,
+   "runs_done": 222,
+   "steps_started": 518,
+   "steps_waiting": 6373,
+   "wts_waiting": 448,
+   "open_runs": 6559,
+   "slots_in_use": 60.8,
+   "pg_busy": 1.2,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 0.99
+   }
+  },
+  {
+   "s": 90,
+   "runs_started": 0,
+   "runs_done": 215,
+   "steps_started": 466,
+   "steps_waiting": 6157,
+   "wts_waiting": 440,
+   "open_runs": 6344,
+   "slots_in_use": 59.1,
+   "pg_busy": 1.8,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 1.05
+   }
+  },
+  {
+   "s": 91,
+   "runs_started": 0,
+   "runs_done": 154,
+   "steps_started": 400,
+   "steps_waiting": 5999,
+   "wts_waiting": 447,
+   "open_runs": 6190,
+   "slots_in_use": 60.7,
+   "pg_busy": 7.8,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 0.92
+   }
+  },
+  {
+   "s": 92,
+   "runs_started": 0,
+   "runs_done": 225,
+   "steps_started": 519,
+   "steps_waiting": 5765,
+   "wts_waiting": 454,
+   "open_runs": 5965,
+   "slots_in_use": 62.4,
+   "pg_busy": 1.8,
+   "cores": {
+    "engine": 1.81,
+    "loadgen": 0,
+    "postgres": 0.8
+   }
+  },
+  {
+   "s": 93,
+   "runs_started": 0,
+   "runs_done": 231,
+   "steps_started": 544,
+   "steps_waiting": 5555,
+   "wts_waiting": 436,
+   "open_runs": 5734,
+   "slots_in_use": 62.1,
+   "pg_busy": 4.4,
+   "cores": {
+    "engine": 1.98,
+    "loadgen": 0,
+    "postgres": 0.98
+   }
+  },
+  {
+   "s": 94,
+   "runs_started": 0,
+   "runs_done": 184,
+   "steps_started": 440,
+   "steps_waiting": 5374,
+   "wts_waiting": 432,
+   "open_runs": 5550,
+   "slots_in_use": 61.5,
+   "pg_busy": 4.4,
+   "cores": {
+    "engine": 1.98,
+    "loadgen": 0,
+    "postgres": 1.1
+   }
+  },
+  {
+   "s": 95,
+   "runs_started": 0,
+   "runs_done": 230,
+   "steps_started": 467,
+   "steps_waiting": 5129,
+   "wts_waiting": 437,
+   "open_runs": 5320,
+   "slots_in_use": 62.3,
+   "pg_busy": 1.1,
+   "cores": {
+    "engine": 1.98,
+    "loadgen": 0,
+    "postgres": 0.9
+   }
+  },
+  {
+   "s": 96,
+   "runs_started": 0,
+   "runs_done": 295,
+   "steps_started": 519,
+   "steps_waiting": 4819,
+   "wts_waiting": 446,
+   "open_runs": 5025,
+   "slots_in_use": 60.6,
+   "pg_busy": 7.4,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 1.04
+   }
+  },
+  {
+   "s": 97,
+   "runs_started": 0,
+   "runs_done": 410,
+   "steps_started": 526,
+   "steps_waiting": 4436,
+   "wts_waiting": 454,
+   "open_runs": 4615,
+   "slots_in_use": 62.9,
+   "pg_busy": 2.8,
+   "cores": {
+    "engine": 1.98,
+    "loadgen": 0,
+    "postgres": 1.12
+   }
+  },
+  {
+   "s": 98,
+   "runs_started": 0,
+   "runs_done": 429,
+   "steps_started": 493,
+   "steps_waiting": 4012,
+   "wts_waiting": 426,
+   "open_runs": 4186,
+   "slots_in_use": 60.2,
+   "pg_busy": 3,
+   "cores": {
+    "engine": 1.98,
+    "loadgen": 0,
+    "postgres": 1.11
+   }
+  },
+  {
+   "s": 99,
+   "runs_started": 0,
+   "runs_done": 443,
+   "steps_started": 470,
+   "steps_waiting": 3570,
+   "wts_waiting": 436,
+   "open_runs": 3743,
+   "slots_in_use": 59.8,
+   "pg_busy": 3.4,
+   "cores": {
+    "engine": 1.97,
+    "loadgen": 0,
+    "postgres": 1.16
+   }
+  },
+  {
+   "s": 100,
+   "runs_started": 0,
+   "runs_done": 416,
+   "steps_started": 446,
+   "steps_waiting": 3144,
+   "wts_waiting": 437,
+   "open_runs": 3327,
+   "slots_in_use": 60.4,
+   "pg_busy": 2.3,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 1.09
+   }
+  },
+  {
+   "s": 101,
+   "runs_started": 0,
+   "runs_done": 482,
+   "steps_started": 483,
+   "steps_waiting": 2666,
+   "wts_waiting": 440,
+   "open_runs": 2845,
+   "slots_in_use": 59.6,
+   "pg_busy": 5.2,
+   "cores": {
+    "engine": 1.99,
+    "loadgen": 0,
+    "postgres": 0.99
+   }
+  },
+  {
+   "s": 102,
+   "runs_started": 0,
+   "runs_done": 480,
+   "steps_started": 488,
+   "steps_waiting": 2178,
+   "wts_waiting": 449,
+   "open_runs": 2365,
+   "slots_in_use": 62.9,
+   "pg_busy": 8.8,
+   "cores": {
+    "engine": 1.97,
+    "loadgen": 0,
+    "postgres": 1.05
+   }
+  },
+  {
+   "s": 103,
+   "runs_started": 0,
+   "runs_done": 519,
+   "steps_started": 515,
+   "steps_waiting": 1663,
+   "wts_waiting": 444,
+   "open_runs": 1846,
+   "slots_in_use": 60.7,
+   "pg_busy": 8,
+   "cores": {
+    "engine": 1.97,
+    "loadgen": 0,
+    "postgres": 1.06
+   }
+  },
+  {
+   "s": 104,
+   "runs_started": 0,
+   "runs_done": 500,
+   "steps_started": 485,
+   "steps_waiting": 1178,
+   "wts_waiting": 439,
+   "open_runs": 1346,
+   "slots_in_use": 61.8,
+   "pg_busy": 5.5,
+   "cores": {
+    "engine": 1.94,
+    "loadgen": 0,
+    "postgres": 1.14
+   }
+  },
+  {
+   "s": 105,
+   "runs_started": 0,
+   "runs_done": 442,
+   "steps_started": 449,
+   "steps_waiting": 729,
+   "wts_waiting": 435,
+   "open_runs": 904,
+   "slots_in_use": 61.1,
+   "pg_busy": 3.3,
+   "cores": {
+    "engine": 1.98,
+    "loadgen": 0,
+    "postgres": 1.15
+   }
+  },
+  {
+   "s": 106,
+   "runs_started": 0,
+   "runs_done": 442,
+   "steps_started": 422,
+   "steps_waiting": 307,
+   "wts_waiting": 435,
+   "open_runs": 462,
+   "slots_in_use": 60.2,
+   "pg_busy": 2.4,
+   "cores": {
+    "engine": 1.98,
+    "loadgen": 0,
+    "postgres": 1.12
+   }
+  },
+  {
+   "s": 107,
+   "runs_started": 0,
+   "runs_done": 462,
+   "steps_started": 307,
+   "steps_waiting": 0,
+   "wts_waiting": 367,
+   "open_runs": 0,
+   "slots_in_use": 28,
+   "pg_busy": 2,
+   "cores": {
+    "engine": 1.97,
+    "loadgen": 0,
+    "postgres": 1.04
+   }
+  },
+  {
+   "s": 108,
+   "runs_started": 0,
+   "runs_done": 0,
+   "steps_started": 0,
+   "steps_waiting": 0,
+   "wts_waiting": 367,
+   "open_runs": 0,
+   "slots_in_use": 0,
+   "pg_busy": 0,
+   "cores": {}
+  }
+ ]
+}

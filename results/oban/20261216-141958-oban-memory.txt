@@ -1,0 +1,3 @@
+Printed by oban/mem.py at the end of oban/run.sh. Each container's cgroup memory, sampled every 0.25 s; mean over each round's measured window (averaged over the 3 rounds), and the peak over any round. "anon" is the processes' own memory, without page cache.
+app average MB 162 peak MB 205 anon average MB 132
+pg average MB 575 peak MB 649 anon average MB 250

@@ -1,0 +1,127 @@
+# Temporal on the same box as the other engines' runs: Postgres on CPUs 0-1,
+# the engine on 2-5, the load generator and samplers on 8-11. Each service
+# is pinned (cpuset) and capped (cpus) so none takes another's CPUs.
+# Temporal needs nothing else: no Elasticsearch, visibility is in Postgres.
+name: temporal-bench
+
+services:
+  postgres:
+    # PG_IMAGE=postgres:18 with PG_DATA=/var/lib/postgresql for Postgres 18,
+    # whose image keeps each major version's data in a folder of its own.
+    image: ${PG_IMAGE:-postgres:17}
+    cpuset: "${PG_CPUSET:-0-1}"
+    cpus: 2
+    mem_limit: 2g
+    shm_size: 1g
+    environment:
+      POSTGRES_PASSWORD: postgres
+    # The same settings as the other engines' runs. pg_stat_statements is the
+    # one addition, for the per-statement report; track_io_timing stays off.
+    command: >
+      postgres
+      -c shared_buffers=512MB
+      -c effective_cache_size=1536MB
+      -c work_mem=8MB
+      -c max_connections=${PG_MAX_CONNECTIONS:-200}
+      -c max_wal_size=4GB
+      -c checkpoint_timeout=15min
+      -c synchronous_commit=on
+      -c shared_preload_libraries=pg_stat_statements
+      -c pg_stat_statements.max=5000
+    volumes:
+      - pgdata:${PG_DATA:-/var/lib/postgresql/data}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 1s
+      retries: 30
+
+  # Temporal's databases and schemas, once, with Temporal's own tool.
+  schema:
+    build: {context: ., target: tools}
+    image: temporal-bench-tools
+    cpuset: "${TOOLS_CPUSET:-8-11}"
+    entrypoint: ["/bin/sh", "/engine/schema.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./engine:/engine:ro
+
+  # Every process of the engine in one container, so the CPU and 2 GB caps
+  # covers them all: the Temporal server, one process per service, and the
+  # benchmark's SDK worker. engine/start.sh starts them.
+  engine:
+    build: {context: ., target: engine}
+    image: temporal-bench-engine
+    cpuset: "${ENGINE_CPUSET:-2-5}"
+    cpus: "${ENGINE_CPUS:-4}"
+    mem_limit: 2g
+    depends_on:
+      schema:
+        condition: service_completed_successfully
+    environment:
+      NUM_HISTORY_SHARDS: "${NUM_HISTORY_SHARDS:-512}"
+      DYNAMIC_CONFIG: "${DYNAMIC_CONFIG:-bench}"
+      ACTIVITY_SLOTS: "${ACTIVITY_SLOTS:-50}"
+      WORKFLOW_SLOTS: "${WORKFLOW_SLOTS:-1000}"
+      POLLERS: "${POLLERS:-autoscaling}"
+      EAGER_ACTIVITIES: "${EAGER_ACTIVITIES:-true}"
+      STICKY_CACHE: "${STICKY_CACHE:-10000}"
+      HISTORY_PPROF_PORT: "${HISTORY_PPROF_PORT:-0}"
+      POOL_HISTORY: "${POOL_HISTORY:-50}"
+      POOL_HISTORY_VIS: "${POOL_HISTORY_VIS:-10}"
+      POOL_MATCHING: "${POOL_MATCHING:-20}"
+      POOL_MATCHING_VIS: "${POOL_MATCHING_VIS:-1}"
+      POOL_FRONTEND: "${POOL_FRONTEND:-10}"
+      POOL_FRONTEND_VIS: "${POOL_FRONTEND_VIS:-5}"
+      POOL_WORKER: "${POOL_WORKER:-2}"
+      POOL_WORKER_VIS: "${POOL_WORKER_VIS:-2}"
+      HISTORY_CACHE_MAX_SIZE: "${HISTORY_CACHE_MAX_SIZE:-}"
+      MEM_HISTORY: "${MEM_HISTORY:-1000MiB}"
+      MEM_MATCHING: "${MEM_MATCHING:-200MiB}"
+      MEM_FRONTEND: "${MEM_FRONTEND:-200MiB}"
+      MEM_WORKER: "${MEM_WORKER:-120MiB}"
+      MEM_BENCH_WORKER: "${MEM_BENCH_WORKER:-350MiB}"
+    volumes:
+      - ./engine:/etc/temporal/bench:ro
+      # The per-process CPU samples (start.sh), read by the scenario.
+      - procstat:/procstat
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9099/healthz"]
+      interval: 2s
+      retries: 120
+
+  # The load generator and the samplers, on CPUs of their own. It reads the
+  # other containers' cgroups for their CPU use.
+  tools:
+    image: temporal-bench-tools
+    cpuset: "${TOOLS_CPUSET:-8-11}"
+    cpus: 4
+    mem_limit: 2g
+    entrypoint: ["bench"]
+    cgroup: host
+    profiles: ["tools"]
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      NUM_HISTORY_SHARDS: "${NUM_HISTORY_SHARDS:-512}"
+      DYNAMIC_CONFIG: "${DYNAMIC_CONFIG:-bench}"
+      HISTORY_CACHE_MAX_SIZE: "${HISTORY_CACHE_MAX_SIZE:-}"
+      MEM_HISTORY: "${MEM_HISTORY:-1000MiB}"
+    volumes:
+      - ./results:/bench/results
+      - /sys/fs/cgroup:/hostcg:ro
+      - procstat:/procstat:ro
+
+volumes:
+  pgdata:
+  procstat:
+
+# A subnet of its own, given rather than taken from Docker's pools, which
+# other projects' networks may have used up. Override with BENCH_SUBNET.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: "${BENCH_SUBNET:-10.213.11.0/24}"
