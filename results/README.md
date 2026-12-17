@@ -1,6 +1,8 @@
 # Raw results
 
-The files behind the tables in [../README.md](../README.md), one folder per engine. Each holds the three rounds published. The `parallel-…-3x5x1000-after-done-llmstub` files in [n8n](n8n) and [temporal](temporal) are the "Parallel, in bursts" table: one file holds all three rounds, in `summary.batches`.
+The files behind the tables in [../README.md](../README.md), one folder per engine. The 17 December files are the two benchmarks there, one file per engine and workflow, each holding all three rounds (per round under `batches`, `summary.batches` on n8n and Temporal, `bursts.batches` on Mergefold). Mergefold's memory figures are in the `-memory.txt` file next to each run.
+
+The 16 December files are an earlier test, no longer in the README: one burst of 10,000 runs whose steps slept 10 ms, three rounds per engine. Oban was only run on that test.
 
 | Folder | Format | Written by |
 |---|---|---|
