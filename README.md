@@ -39,6 +39,7 @@ RAM is the container's cgroup `memory.current`, mean and peak over the scenario,
 | Engine | Runs/s | All done in | Latency p50 / p99 | Commits per run | WAL per run | Engine CPUs | Postgres CPUs |
 |---|---|---|---|---|---|---|---|
 | Mergefold (d17c1d0) | **910** (880, 917, 936) | 16.5 s | 1.3 / 1.9 s | 9.1 | 12.8 KB | 1.37 | 1.79 |
+| Oban 2.24.2 | **871** (850, 870, 895) | 17.2 s | 1.6 / 2.3 s | 13.1 | 14.3 KB | 1.29 | 1.44 |
 | LangGraph 1.3.3 | **364** (384, 358, 352) | 41.2 s | 5.9 / 9.9 s | 12.2 | 21.8 KB | 1.97 | 0.52 |
 | n8n 3.5.6 | **141** (132, 145, 147) | 106.5 s | 18.8 / 33.1 s | 45.0 | 25.5 KB | 1.97 | 0.79 |
 | Temporal 1.32.1 | **88** (108, 95, 70) | 170.6 s | 44.0 / 58.7 s | 81.1 | 127.3 KB | 1.87 | 1.01 |
@@ -46,11 +47,13 @@ RAM is the container's cgroup `memory.current`, mean and peak over the scenario,
 | Engine | Engine RAM | Postgres RAM | Postgres processes |
 |---|---|---|---|
 | Mergefold | 218 / 249 MB | 743 / 981 MB | 344 MB |
+| Oban | 199 / 215 MB | 564 / 754 MB | 243 MB |
 | LangGraph | 245 / 249 MB | 768 / 1,187 MB | 213 MB |
 | n8n | 1,826 / 1,930 MB | 865 / 1,223 MB | 270 MB |
 | Temporal | 1,488 / 1,754 MB | 1,785 / 2,048 MB | 234 MB |
 
 - **Mergefold kept up with the load.** Runs arrive at 1,000 a second, and it finished each round within 2 s of its last burst. Its Postgres, at 1.79 of 2 CPUs, would be the next limit.
+- **Oban came close**, 4% behind Mergefold, within the spread of one repetition. It used less of both its engine's CPUs and Postgres's.
 - **LangGraph, n8n and Temporal ran into their engine's 2 CPUs**, while their Postgres used about half of its own or less.
 - **Temporal slowed round by round**, from 108 to 70 runs/s, as Postgres's memory reached its 2 GB cap. It timed out 3,515 workflow tasks waiting to be picked up, and retried them, with no effect on the runs.
 
@@ -58,6 +61,7 @@ RAM is the container's cgroup `memory.current`, mean and peak over the scenario,
 
 | Engine | Runs/s | All done in | Latency p50 / p99 | Commits per run | WAL per run | Engine CPUs | Postgres CPUs |
 |---|---|---|---|---|---|---|---|
+| Oban 2.24.2 | **962** (979, 928, 982) | 15.6 s | 1.0 / 1.5 s | 12.7 | 14.3 KB | 1.33 | 1.48 |
 | Mergefold (d17c1d0) | **725** (724, 720, 733) | 20.7 s | 2.5 / 3.6 s | 9.9 | 13.2 KB | 1.32 | 1.84 |
 | LangGraph 1.3.3 | **372** (397, 357, 365) | 40.3 s | 5.7 / 9.7 s | 11.2 | 20.9 KB | 1.98 | 0.51 |
 | n8n 3.5.6 | **105** (102, 108, 107) | 142.3 s | 25.1 / 44.2 s | 49.1 | 36.7 KB | 1.98 | 0.70 |
@@ -65,13 +69,15 @@ RAM is the container's cgroup `memory.current`, mean and peak over the scenario,
 
 | Engine | Engine RAM | Postgres RAM | Postgres processes |
 |---|---|---|---|
+| Oban | 194 / 228 MB | 570 / 772 MB | 250 MB |
 | Mergefold | 218 / 256 MB | 835 / 1,106 MB | 413 MB |
 | LangGraph | 247 / 251 MB | 747 / 1,157 MB | 220 MB |
 | n8n | 1,886 / 2,048 MB | 966 / 1,408 MB | 257 MB |
 | Temporal | 1,407 / 1,625 MB | 1,774 / 2,048 MB | 241 MB |
 
-- **How often `b` and `c` ran side by side:** in every run on LangGraph, in 69% of runs on Mergefold, in 1.4% on Temporal and in none on n8n, which runs the branches one after the other. With llmstub answering at once, each branch takes about a millisecond on Mergefold, so its overlaps are short.
-- **Mergefold's Postgres was the limit**, at 1.84 of 2 CPUs. LangGraph, n8n and Temporal again ran into their engine's 2 CPUs.
+- **Oban beat Mergefold on the parallel workflow, 962 to 725 runs/s**, and kept up with the load: runs arrive at 1,000 a second, and it finished each round within 1.4 s of its last burst. Open-source Oban has no workflows, so its harness writes the fork and the join into the jobs: `a` inserts `b`'s and `c`'s jobs, and whichever of them commits second inserts `d`'s (see [oban](oban)). That costs one row update per branch, lighter than a workflow engine's own fan-in.
+- **How often `b` and `c` ran side by side:** in every run on LangGraph, in 95% of runs on Oban, in 69% on Mergefold, in 1.4% on Temporal and in none on n8n, which runs the branches one after the other. With llmstub answering at once, each branch takes about a millisecond on Mergefold, so its overlaps are short.
+- **Mergefold's Postgres was the limit**, at 1.84 of 2 CPUs; Oban's used 1.48. LangGraph, n8n and Temporal again ran into their engine's 2 CPUs.
 - **Temporal slowed round by round**, from 110 to 80 runs/s, as in the sequential workflow. It timed out 7 workflow tasks and retried them, with no effect on the runs.
 - **n8n's engine reached its 2 GB cap**, with no process killed.
 
@@ -79,13 +85,14 @@ RAM is the container's cgroup `memory.current`, mean and peak over the scenario,
 
 - **n8n and Temporal:** `./published-bursts.sh` in [n8n](n8n) and [temporal](temporal); the parallel workflow is `SHAPE=parallel ./published-bursts.sh` on n8n and `WORKFLOW=Parallel ./published-bursts.sh` on Temporal.
 - **LangGraph:** `./published-bursts.sh` in [langgraph](langgraph), with `WORKFLOW=parallel` for the parallel workflow.
+- **Oban:** `./published-bursts.sh` in [oban](oban), with `WORKFLOW=parallel` for the parallel workflow. All three rounds run in one BEAM, with the run starters inside it, as on Mergefold.
 - **Mergefold:** its own harness, with the same load and measurement.
 
 ## What's here
 
 | Folder | What |
 |---|---|
-| [oban](oban) | Oban's harness, in Elixir: each job inserts the next, and keeps the run's state in a table of its own |
+| [oban](oban) | Oban's harness, in Elixir: each job inserts the next (in the parallel workflow, the fork's and the join's), and keeps the run's state in a table of its own |
 | [langgraph](langgraph) | LangGraph's harness, in Python, with the Postgres checkpointer and durability `sync` |
 | [n8n](n8n) | n8n's harness: queue mode, 2 workers, saving after each step |
 | [temporal](temporal) | Temporal's harness: the self-hosted server and a Go SDK worker |
@@ -100,7 +107,6 @@ Mergefold's harness isn't here: it runs on the engine, which isn't published yet
 
 - One machine, Docker Desktop on macOS. The numbers compare engines with each other, not with a production server.
 - One repetition per engine and workflow. On Mergefold, an earlier sequential run on the same commit gave 945 runs/s (925, 972, 939), so differences of a few percent are within the spread.
-- Mergefold's and LangGraph's load generators run inside their engine containers, on the engine's CPUs: Mergefold's 256 starters live in its BEAM, and LangGraph's processes queue their own runs. n8n's and Temporal's run in containers of their own.
-- Oban isn't in these tables: its harness doesn't call llmstub or send bursts yet. Its earlier results, on a test with 10 ms sleeps, are in [results/oban](results/oban).
-- LangGraph has no queue: each of its 2 processes runs its share of the runs from start to finish, so half its runs end sooner. Mergefold, n8n and Temporal take steps from a queue in Postgres or Redis.
+- Mergefold's, Oban's and LangGraph's load generators run inside their engine containers, on the engine's CPUs: Mergefold's and Oban's 256 starters live in their BEAM, and LangGraph's processes queue their own runs. n8n's and Temporal's run in containers of their own.
+- LangGraph has no queue: each of its 2 processes runs its share of the runs from start to finish, so half its runs end sooner. Mergefold, Oban, n8n and Temporal take steps from a queue in Postgres or Redis.
 - n8n also uses a Redis, on a CPU of its own, for its queue.

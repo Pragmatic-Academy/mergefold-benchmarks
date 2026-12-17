@@ -10,6 +10,22 @@ Oban 2.24.2 on Postgres 18, running the same 4-step chain, with the same per-ste
 - **Concurrency**: the `chain` queue runs at most 100 jobs at once, on a pool of 100 connections.
 - **Checked**: after every round, every run's state row must equal `{"map": {"a": 10, "b": 20, "c": 30}, "list": [10, 20, 30]}` (`verified`).
 
+## The bursts benchmark
+
+The same harness also runs the other engines' bursts benchmark ([published-bursts.sh](published-bursts.sh)):
+
+- **Two workflows**, `WORKFLOW=sequential` (the chain above) or `WORKFLOW=parallel`, `a → [b, c] → d` ([lib/oban_bench/parallel.ex](lib/oban_bench/parallel.ex)). Open-source Oban has no workflows, so the fork and the join are in the jobs: `a` inserts the state row and both `b`'s and `c`'s jobs; `b` and `c` each update the state and add 1 to the row's `joined` in one `UPDATE`, which the row's lock orders, so the one that commits second sees 2 and inserts `d`'s job; `d` reads the state and checks it holds both branches' writes before writing its own.
+- **No sleeps, a stub LLM** ([../llmstub](../llmstub), `LLM_CALLS=1`, `SLEEP_MS=0`): every step but the last makes one request to llmstub ([lib/oban_bench/llm.ex](lib/oban_bench/llm.ex), over Finch, as Mergefold's harness does). `job2` and `job3`, or `b` and `c`, write their replies to the state; the last step reads the state and saves both under `replies`. Each run's final state is checked for the map, the list and both replies.
+- **Bursts** (`MODE=bursts`): 3 rounds, each of 5 bursts of 1,000 runs 1 s apart, every run started on its own (`Oban.insert/1`), by 256 processes at once. Each round starts 5 s after every run of the one before has finished. The results' `bursts` block gives each round's runs/s and the overall rate and CPU over the rounds' own time, without the pauses; for `parallel`, `branches` gives how often `b` and `c` ran at once.
+
+```bash
+WORKFLOW=parallel ./published-bursts.sh
+./published-bursts.sh                    # sequential
+BURST_SIZE=100 ./published-bursts.sh     # a quick check
+```
+
+All the rounds run in one BEAM, so the RAM figures cover the whole scenario, pauses included.
+
 ## Settings
 
 | | |
