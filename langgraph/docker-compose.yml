@@ -1,5 +1,6 @@
 # LangGraph on the same box as the other engines' runs: Postgres on CPUs 0-1,
-# the app on 2-3, each pinned (cpuset) and capped (cpus) so neither takes the
+# the app on 2-3, llmock (the mock LLM, for --llm) on 6, llmstub (for
+# --llmstub) on 7, each pinned (cpuset) and capped (cpus) so neither takes the
 # other's CPUs, each with 2 GB.
 name: langgraph-bench
 
@@ -32,6 +33,33 @@ services:
       interval: 1s
       retries: 30
 
+  # The mock LLM (llmock/Dockerfile): with --llm, each node makes one request
+  # to its Claude endpoint, POST /v1/messages. 1 CPU and 1 GB of RAM.
+  llmock:
+    build: llmock
+    image: mergeflow-bench-llmock
+    cpuset: "${LLMOCK_CPUSET:-6}"
+    cpus: 1
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "Content-Type: application/json", "--post-data", '{"model":"m","max_tokens":1,"messages":[{"role":"user","content":"ping"}]}', "http://127.0.0.1:8080/v1/messages"]
+      interval: 1s
+      retries: 30
+
+  # The stub LLM (../llmstub, the same image as the n8n and Temporal
+  # harnesses'): with --llmstub, the first three nodes each make one request
+  # to it. 1 CPU and 1 GB of RAM.
+  llmstub:
+    build: ../llmstub
+    image: mergefold-llmstub
+    cpuset: "${LLMSTUB_CPUSET:-7}"
+    cpus: 1
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "Content-Type: application/json", "--post-data", '{"model":"m","max_tokens":1,"messages":[{"role":"user","content":"ping"}]}', "http://127.0.0.1:8080/v1/messages"]
+      interval: 1s
+      retries: 30
+
   # bench.py, in processes of its own: it reads this container's cgroup for
   # its CPU and memory, and Postgres's through pg_read_file.
   app:
@@ -42,8 +70,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      llmock:
+        condition: service_healthy
+      llmstub:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres/langgraph_bench
+      LLMOCK_URL: http://llmock:8080
+      LLMSTUB_URL: http://llmstub:8080
+      SLEEP_MS: "${SLEEP_MS:-10}"
     volumes:
       - ./results:/bench/results
 
