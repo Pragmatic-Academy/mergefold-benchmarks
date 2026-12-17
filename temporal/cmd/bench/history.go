@@ -178,6 +178,13 @@ func digestEvent(r *runRec, acts map[int64]*actRec, dc converter.DataConverter, 
 		}
 	case enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_FAILED:
 		r.Closed, r.Status = t, "failed"
+		// The failure, such as the parallel workflow's d finding b's or c's
+		// writes missing from the state it received.
+		f := ev.GetWorkflowExecutionFailedEventAttributes().GetFailure()
+		for f.GetCause() != nil {
+			f = f.GetCause()
+		}
+		r.Problem = f.GetMessage()
 	case enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_TIMED_OUT:
 		r.Closed, r.Status = t, "timed_out"
 	case enumspb.EVENT_TYPE_WORKFLOW_EXECUTION_TERMINATED:

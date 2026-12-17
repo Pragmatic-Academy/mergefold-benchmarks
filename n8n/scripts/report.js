@@ -21,14 +21,40 @@ console.log(res.map((r, i) => `- Run ${i + 1}: ${r.label} (${r.f})`).join('\n'))
 table('Outcome', [
   ['Runs finished', (s) => `${fmt(s.runs_ok)} of ${fmt(s.runs_expected)}`],
   ['Missing / duplicated / failed / out of order', (s) => `${s.problems.missing} / ${s.problems.duplicated} / ${s.problems.failed} / ${s.problems.wrong_order_or_count}`],
+  ['Final states checked (wrong)', (s) => `${fmt(s.problems.states_checked)} (${fmt(s.problems.wrong_state)})`],
   ['All done in', (s) => `${fmt(s.seconds)} s`],
   ['Runs/s (steps/s)', (s) => `${fmt(s.runs_per_s)} (${fmt(s.steps_per_s)})`],
   ['Latency p50 / p90 / p99 / max', (s) => `${ms(s.latency_ms.p50)} / ${ms(s.latency_ms.p90)} / ${ms(s.latency_ms.p99)} / ${ms(s.latency_ms.max)}`],
-  ...[0, 1, 2].map((b) => [`Batch ${b + 1} submitted in (failed)`, (s) => `${ms(s.submit[b].submitted_ms)} (${s.submit[b].failed})`]),
+  ...[0, 1, 2].map((b) => [`Round ${b + 1} submitted in (failed)`, (s) => `${ms(s.submit[b].submitted_ms)} (${s.submit[b].failed})`]),
 ]);
 
-table('Where a run\'s time went, p50 (mean)', [
-  ['Batch start → execution row created (webhook intake)', (s) => `${ms(s.hops_p50_ms.intake)} (${ms(s.hops_mean_ms.intake)})`],
+// The chain's files and the parallel workflow's (scenario.js with
+// SHAPE=parallel) have different hops; the first file's shape decides.
+const parallel = S[0].shape === 'parallel';
+const hop = (k) => (s) => `${ms(s.hops_p50_ms[k])} (${ms(s.hops_mean_ms[k])})`;
+
+if (parallel) table('Where a run\'s time went, p50 (mean)', [
+  ['Round start → execution row created (webhook intake)', hop('intake')],
+  ['Created → a worker starts it (Bull queue)', hop('queued')],
+  ['Worker start → a starts', hop('load')],
+  ['= Waiting for a', hop('to_step1')],
+  ['a end → b start', hop('a_b')],
+  ['b end → c start (negative: they overlapped)', hop('b_c')],
+  ['a end → c start', hop('a_c')],
+  ['Later of b, c end → join starts', hop('join_wait')],
+  ['join (Merge node) runs', hop('join')],
+  ['join end → d start', hop('join_d')],
+  ['d end → run recorded finished', hop('finish')],
+]);
+
+if (parallel) table('b and c: did they run at the same time?', [
+  ['Overlap of b and c, mean / max', (s) => `${ms(s.bc_overlap.mean_ms)} / ${ms(s.bc_overlap.max_ms)}`],
+  ['Runs where they overlapped', (s) => `${fmt(s.bc_overlap.runs_overlapped)} of ${fmt(s.runs_ok)} (${fmt(100 * s.bc_overlap.share_overlapped)}%)`],
+  ['a start → d end, p50 (mean); 30 ms of sleeps if b and c overlap, 40 if not', (s) => `${ms(s.bc_overlap.a_start_to_d_end_ms.p50)} (${ms(s.bc_overlap.a_start_to_d_end_ms.mean)})`],
+]);
+
+if (!parallel) table('Where a run\'s time went, p50 (mean)', [
+  ['Round start → execution row created (webhook intake)', (s) => `${ms(s.hops_p50_ms.intake)} (${ms(s.hops_mean_ms.intake)})`],
   ['Created → a worker starts it (Bull queue)', (s) => `${ms(s.hops_p50_ms.queued)} (${ms(s.hops_mean_ms.queued)})`],
   ['Worker start → step1 starts', (s) => `${ms(s.hops_p50_ms.load)} (${ms(s.hops_mean_ms.load)})`],
   ['= Waiting for step1', (s) => `${ms(s.hops_p50_ms.to_step1)} (${ms(s.hops_mean_ms.to_step1)})`],
@@ -38,7 +64,7 @@ table('Where a run\'s time went, p50 (mean)', [
   ['step4 end → run recorded finished', (s) => `${ms(s.hops_p50_ms.finish)} (${ms(s.hops_mean_ms.finish)})`],
 ]);
 
-table('Per step, mean ms: node time (of which sleep)', ['step1', 'step2', 'step3', 'step4'].map((st) =>
+table('Per step, mean ms: node time (of which sleep)', Object.keys(S[0].per_step_mean_ms).map((st) =>
   [st, (s) => `${fmt(s.per_step_mean_ms[st].node)} (${fmt(s.per_step_mean_ms[st].sleep)})`]));
 
 table('Worker slots', [

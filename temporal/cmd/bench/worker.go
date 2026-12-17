@@ -112,8 +112,13 @@ func workerMain(args []string) error {
 	w := worker.New(c, chain.TaskQueue, opts)
 	w.RegisterWorkflowWithOptions(chain.Workflow, workflow.RegisterOptions{Name: chain.WorkflowType})
 	w.RegisterWorkflowWithOptions(chain.StateWorkflow, workflow.RegisterOptions{Name: chain.StateWorkflowType})
+	w.RegisterWorkflowWithOptions(chain.ParallelWorkflow, workflow.RegisterOptions{Name: chain.ParallelWorkflowType})
 	acts := &chain.Activities{Rec: rec}
-	for _, step := range chain.Steps {
+	if url := os.Getenv("LLM_URL"); url != "" {
+		acts.LLM = chain.NewLLM(url)
+		fmt.Println("[bench] steps request", url, "instead of sleeping")
+	}
+	for _, step := range append(append([]string{}, chain.Steps...), chain.ParallelSteps...) {
 		w.RegisterActivityWithOptions(acts.Step, activity.RegisterOptions{Name: step})
 	}
 	if err := w.Start(); err != nil {

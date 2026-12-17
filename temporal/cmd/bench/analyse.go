@@ -45,16 +45,20 @@ type problems struct {
 }
 
 type summary struct {
-	Label         string           `json:"label"`
-	Options       scenarioOpts     `json:"options"`
-	Env           map[string]any   `json:"env"`
-	RunsOK        int              `json:"runs_ok"`
-	RunsExpected  int              `json:"runs_expected"`
-	Problems      problems         `json:"problems"`
-	Seconds       float64          `json:"seconds"`
-	RunsPerS      float64          `json:"runs_per_s"`
-	StepsPerS     float64          `json:"steps_per_s"`
-	LatencyMs     *dist            `json:"latency_ms"`
+	Label        string         `json:"label"`
+	Options      scenarioOpts   `json:"options"`
+	Env          map[string]any `json:"env"`
+	RunsOK       int            `json:"runs_ok"`
+	RunsExpected int            `json:"runs_expected"`
+	Problems     problems       `json:"problems"`
+	Seconds      float64        `json:"seconds"`
+	ElapsedS     float64        `json:"elapsed_s"`
+	RunsPerS     float64        `json:"runs_per_s"`
+	StepsPerS    float64        `json:"steps_per_s"`
+	LatencyMs    *dist          `json:"latency_ms"`
+	// Each batch's own runs/s and latency. With --after-done, Seconds and
+	// RunsPerS are these summed, without the pauses; ElapsedS has them.
+	Batches       []batchSummary   `json:"batches"`
 	Submit        []batchResult    `json:"submit"`
 	Hops          map[string]*dist `json:"hops_ms"`
 	PerStep       map[string]any   `json:"per_step"`
@@ -67,6 +71,16 @@ type summary struct {
 	// Each container's memory (cgroup memory.current and memory.stat), in MB:
 	// mean and peak over the scenario's samples.
 	Memory map[string]any `json:"memory"`
+	// With the Parallel workflow: how b and c overlapped in each run.
+	Parallel map[string]any `json:"parallel,omitempty"`
+}
+
+type batchSummary struct {
+	Batch     int     `json:"batch"`
+	RunsOK    int     `json:"runs_ok"`
+	Seconds   float64 `json:"seconds"`
+	RunsPerS  float64 `json:"runs_per_s"`
+	LatencyMs *dist   `json:"latency_ms"`
 }
 
 type seriesPoint struct {
@@ -99,7 +113,12 @@ func sortedTimes(v []int64) counter {
 
 func analyse(in analysisInput) result {
 	o := in.opts
-	nSteps := len(chain.Steps)
+	parallel := o.Workflow == chain.ParallelWorkflowType
+	steps := chain.Steps
+	if parallel {
+		steps = chain.ParallelSteps
+	}
+	nSteps := len(steps)
 	pr := problems{}
 	ex := func(s string) {
 		if len(pr.Examples) < 12 {
@@ -129,7 +148,7 @@ func analyse(in analysisInput) result {
 	if b, err := json.Marshal(chain.FinalState()); err == nil {
 		_ = json.Unmarshal(b, &want)
 	}
-	checkState := o.Workflow == chain.StateWorkflowType
+	checkState := o.Workflow == chain.StateWorkflowType || parallel
 	for _, r := range in.runs {
 		if !r.Found {
 			pr.Missing++
@@ -147,9 +166,14 @@ func analyse(in analysisInput) result {
 			ex(fmt.Sprintf("%s: %s %s", r.ID, r.Status, r.Problem))
 			continue
 		}
-		good := len(r.Acts) == nSteps && strings.Join(r.Trail, ",") == strings.Join(chain.Steps, ",")
+		var good bool
+		if parallel {
+			good = checkParallel(r, execs, &pr, ex)
+		} else {
+			good = len(r.Acts) == nSteps && strings.Join(r.Trail, ",") == strings.Join(chain.Steps, ",")
+		}
 		for k, a := range r.Acts {
-			if !good {
+			if !good || parallel {
 				break
 			}
 			good = a.Type == chain.Steps[k] && a.Outcome == "completed" && a.Out.Run == r.ID &&
@@ -171,7 +195,12 @@ func analyse(in analysisInput) result {
 		}
 		if good && checkState {
 			pr.StatesChecked++
-			if !reflect.DeepEqual(r.State, want) {
+			if os.Getenv("LLMSTUB") == "true" && !savedReplies(r.State) {
+				pr.WrongState++
+				ex(fmt.Sprintf("%s: final state %v, want b's and c's replies", r.ID, r.State))
+				continue
+			}
+			if !reflect.DeepEqual(withoutReplies(r.State), want) {
 				pr.WrongState++
 				ex(fmt.Sprintf("%s: final state %v", r.ID, r.State))
 				continue
@@ -190,48 +219,47 @@ func analyse(in analysisInput) result {
 	sort.Strings(pr.WTNotCompletedBy)
 
 	// ---------------------------------------------------------- latency, hops
-	batchStart := func(r *runRec) int64 { return in.batches[r.Batch].Start }
+	// When the run's own burst started: its batch's start, with one burst.
+	burstSize := o.BatchSize / max(o.Bursts, 1)
+	batchStart := func(r *runRec) int64 {
+		bt := in.batches[r.Batch]
+		var i int
+		fmt.Sscanf(r.ID[strings.IndexByte(r.ID, '-')+1:], "%d", &i)
+		if k := i / burstSize; k < len(bt.BurstStarts) {
+			return bt.BurstStarts[k]
+		}
+		return bt.Start
+	}
 	var latency []float64
 	hops := map[string][]float64{}
 	add := func(k string, ns int64) { hops[k] = append(hops[k], ms(ns)) }
 	perStep := map[string]map[string][]float64{}
-	for _, s := range chain.Steps {
+	for _, s := range steps {
 		perStep[s] = map[string][]float64{}
 	}
 	var lastClose int64
+	var overlaps, startGaps []float64
+	var concurrent, together int
 	for _, r := range ok {
 		B := batchStart(r)
 		latency = append(latency, ms(r.Closed-B))
 		if r.Closed > lastClose {
 			lastClose = r.Closed
 		}
-		a1 := r.Acts[0]
-		wt1 := r.WTByDone[a1.ByWT]
-		add("to_step1", a1.Out.Start-B)
-		add("to_step1.intake", r.Started-B)
-		add("to_step1.wt_queue", wt1.Started-r.Started)
-		add("to_step1.wt_run", wt1.Completed-wt1.Started)
-		add("to_step1.step_queue", a1.Started-a1.Scheduled)
-		add("to_step1.pickup", a1.Out.Start-a1.Started)
-		for k := 1; k < nSteps; k++ {
-			prev, cur := r.Acts[k-1], r.Acts[k]
-			wt := r.WTByDone[cur.ByWT]
-			name := fmt.Sprintf("%s_%s", chain.Steps[k-1], chain.Steps[k])
-			add(name, cur.Out.Start-prev.Out.End)
-			add("hop", cur.Out.Start-prev.Out.End)
-			add("hop.respond", prev.Completed-prev.Out.End)
-			add("hop.wt_queue", wt.Started-prev.Completed)
-			add("hop.wt_run", wt.Completed-wt.Started)
-			add("hop.step_queue", cur.Started-cur.Scheduled)
-			add("hop.pickup", cur.Out.Start-cur.Started)
+		if parallel {
+			ov, gap := parallelHops(r, B, add)
+			overlaps = append(overlaps, ms(max(ov, 0)))
+			startGaps = append(startGaps, ms(gap))
+			if ov > 0 {
+				concurrent++
+			}
+			m := actsByType(r)
+			if m["b"].ByWT == m["c"].ByWT {
+				together++
+			}
+		} else {
+			chainHops(r, B, add)
 		}
-		a4 := r.Acts[nSteps-1]
-		wtEnd := r.WTByDone[r.ClosedBy]
-		add("finish", r.Closed-a4.Out.End)
-		add("finish.respond", a4.Completed-a4.Out.End)
-		add("finish.wt_queue", wtEnd.Started-a4.Completed)
-		add("finish.wt_run", r.Closed-wtEnd.Started)
-		add("step1_to_close", r.Closed-a1.Out.Start)
 		for _, a := range r.Acts {
 			ps := perStep[a.Type]
 			ps["activity"] = append(ps["activity"], ms(a.Out.End-a.Out.Start))
@@ -240,8 +268,51 @@ func analyse(in analysisInput) result {
 			ps["queue"] = append(ps["queue"], ms(a.Started-a.Scheduled))
 		}
 	}
+	var parOut map[string]any
+	if parallel {
+		n := math.Max(1, float64(len(ok)))
+		parOut = map[string]any{
+			// How long b's and c's code ran at the same time, per run (0 if
+			// they didn't overlap), and the share of runs where they did.
+			"bc_overlap_ms":     distOf(overlaps),
+			"bc_concurrent_pct": r1(100 * float64(concurrent) / n),
+			// The gap between b's and c's code starting.
+			"bc_start_gap_ms": distOf(startGaps),
+			// Runs whose b and c were scheduled by the same workflow task.
+			"bc_scheduled_together_pct": r1(100 * float64(together) / n),
+		}
+	}
 	firstStart := in.batches[0].Start
-	seconds := ms(lastClose-firstStart) / 1000
+	// The wall time, first start call to last close, pauses between batches
+	// included.
+	elapsed := ms(lastClose-firstStart) / 1000
+	// Each batch on its own: its first start call to its last run's close.
+	perBatch := make([]batchSummary, len(in.batches))
+	var batchSeconds float64
+	// When the engine was busy, in Unix ms: each batch's start to its last
+	// run's close.
+	var busyWindows [][2]int64
+	for b, bt := range in.batches {
+		var lat []float64
+		var stop int64
+		for _, r := range ok {
+			if r.Batch == b {
+				lat = append(lat, ms(r.Closed-batchStart(r)))
+				stop = max(stop, r.Closed)
+			}
+		}
+		s := ms(stop-bt.Start) / 1000
+		batchSeconds += s
+		busyWindows = append(busyWindows, [2]int64{bt.Start / 1e6, stop / 1e6})
+		perBatch[b] = batchSummary{Batch: b, RunsOK: len(lat), Seconds: r1(s), RunsPerS: r1(float64(len(lat)) / s), LatencyMs: distOf(lat)}
+	}
+	// With --after-done the pauses between batches don't count: the time is
+	// the sum of the batches' own. Otherwise batches overlap, and it's the
+	// wall time.
+	seconds := elapsed
+	if o.AfterDone {
+		seconds = batchSeconds
+	}
 	runsPerS := float64(len(ok)) / seconds
 	hopDists := map[string]*dist{}
 	for k, v := range hops {
@@ -249,8 +320,9 @@ func analyse(in analysisInput) result {
 	}
 	perStepOut := map[string]any{}
 	var allAct, allSleep []float64
-	for _, s := range chain.Steps {
+	for _, s := range steps {
 		m := map[string]any{}
+
 		for k, v := range perStep[s] {
 			m[k] = distOf(v)
 		}
@@ -453,14 +525,46 @@ func analyse(in analysisInput) result {
 	}
 
 	// ---------------------------------------------------------- CPU
+	// Cores used per container (cgroup counters). With --after-done, "cores"
+	// counts only the busy windows (each batch's start to its last run's
+	// close), reading the 1 s samples' counters interpolated at the windows'
+	// edges; "cores_elapsed" is over the whole scenario, pauses included.
+	// Otherwise both are over the whole scenario.
+	snaps := append([]cpuSnap{in.cpuStart}, in.samples.CPU...)
+	snaps = append(snaps, in.cpuEnd)
+	sort.Slice(snaps, func(i, j int) bool { return snaps[i].T < snaps[j].T })
+	busySpan := 0.0
+	for _, w := range busyWindows {
+		busySpan += float64(w[1]-w[0]) / 1000
+	}
+	busyCores := func(name string) (float64, bool) {
+		used := 0.0
+		for _, w := range busyWindows {
+			u0, ok0 := usageAt(snaps, name, w[0])
+			u1, ok1 := usageAt(snaps, name, w[1])
+			if !ok0 || !ok1 {
+				return 0, false
+			}
+			used += (u1 - u0) / 1e6
+		}
+		return used / busySpan, busySpan > 0
+	}
 	cpu := map[string]any{}
 	for name := range in.cpuEnd.Stat {
 		a, b := in.cpuStart.Stat[name], in.cpuEnd.Stat[name]
 		if a == nil || b == nil {
 			continue
 		}
+		cores := (b["usage_usec"] - a["usage_usec"]) / 1e6 / span
+		elapsed := cores
+		if o.AfterDone {
+			if c, ok := busyCores(name); ok {
+				cores = c
+			}
+		}
 		m := map[string]any{
-			"cores":             r2((b["usage_usec"] - a["usage_usec"]) / 1e6 / span),
+			"cores":             r2(cores),
+			"cores_elapsed":     r2(elapsed),
 			"throttled_periods": b["nr_throttled"] - a["nr_throttled"],
 			"throttled_s":       r2((b["throttled_usec"] - a["throttled_usec"]) / 1e6),
 		}
@@ -486,7 +590,13 @@ func analyse(in analysisInput) result {
 		}
 		cpu[name] = m
 	}
-	cpu["engine_processes"] = engineProcesses(in.cpuStart.T, in.cpuEnd.T)
+	// The split by process: with --after-done, each busy window's, averaged
+	// weighted by its length, as "cores" above.
+	if o.AfterDone {
+		cpu["engine_processes"] = combineProcesses(busyWindows)
+	} else {
+		cpu["engine_processes"] = engineProcesses(in.cpuStart.T, in.cpuEnd.T)
+	}
 
 	// ---------------------------------------------------------- series
 	var series []seriesPoint
@@ -530,11 +640,12 @@ func analyse(in analysisInput) result {
 	return result{
 		Summary: summary{
 			Label: o.Label, Options: o, RunsOK: len(ok), RunsExpected: o.Batches * o.BatchSize, Problems: pr,
-			Seconds: r1(seconds), RunsPerS: r1(runsPerS), StepsPerS: r1(runsPerS * float64(nSteps)),
-			LatencyMs: distOf(latency), Submit: in.batches, Hops: hopDists, PerStep: perStepOut,
+			Seconds: r1(seconds), ElapsedS: r1(elapsed), RunsPerS: r1(runsPerS), StepsPerS: r1(runsPerS * float64(nSteps)),
+			LatencyMs: distOf(latency), Batches: perBatch, Submit: in.batches, Hops: hopDists, PerStep: perStepOut,
 			Slots: slotOut, WorkflowTasks: wtOut, Backlog: backlog, Postgres: pg, CPU: cpu,
 			Temporal: temporalMetrics(in.metricsBefore, in.metricsAfter, len(ok)),
 			Memory:   memoryOf(in.samples.CPU),
+			Parallel: parOut,
 		},
 		Series: series,
 	}
@@ -643,6 +754,217 @@ func temporalMetrics(before, after map[string]float64, runs int) map[string]any 
 			rows = rows[:20]
 		}
 		out[group] = rows
+	}
+	return out
+}
+
+// chainHops splits a chain run's time: waiting for step1, each hop between
+// steps, and the finish.
+func chainHops(r *runRec, B int64, add func(string, int64)) {
+	nSteps := len(chain.Steps)
+	a1 := r.Acts[0]
+	wt1 := r.WTByDone[a1.ByWT]
+	add("to_step1", a1.Out.Start-B)
+	add("to_step1.intake", r.Started-B)
+	add("to_step1.wt_queue", wt1.Started-r.Started)
+	add("to_step1.wt_run", wt1.Completed-wt1.Started)
+	add("to_step1.step_queue", a1.Started-a1.Scheduled)
+	add("to_step1.pickup", a1.Out.Start-a1.Started)
+	for k := 1; k < nSteps; k++ {
+		prev, cur := r.Acts[k-1], r.Acts[k]
+		wt := r.WTByDone[cur.ByWT]
+		name := fmt.Sprintf("%s_%s", chain.Steps[k-1], chain.Steps[k])
+		add(name, cur.Out.Start-prev.Out.End)
+		add("hop", cur.Out.Start-prev.Out.End)
+		add("hop.respond", prev.Completed-prev.Out.End)
+		add("hop.wt_queue", wt.Started-prev.Completed)
+		add("hop.wt_run", wt.Completed-wt.Started)
+		add("hop.step_queue", cur.Started-cur.Scheduled)
+		add("hop.pickup", cur.Out.Start-cur.Started)
+	}
+	addFinish(r, r.Acts[nSteps-1], add)
+	add("step1_to_close", r.Closed-a1.Out.Start)
+}
+
+// addFinish splits the time from the last step's end to the run recorded
+// finished.
+func addFinish(r *runRec, last *actRec, add func(string, int64)) {
+	wtEnd := r.WTByDone[r.ClosedBy]
+	add("finish", r.Closed-last.Out.End)
+	add("finish.respond", last.Completed-last.Out.End)
+	add("finish.wt_queue", wtEnd.Started-last.Completed)
+	add("finish.wt_run", r.Closed-wtEnd.Started)
+}
+
+// actsByType is a run's activities by step name.
+func actsByType(r *runRec) map[string]*actRec {
+	m := map[string]*actRec{}
+	for _, a := range r.Acts {
+		m[a.Type] = a
+	}
+	return m
+}
+
+// checkParallel checks a run of the Parallel workflow: a, b, c and d each
+// scheduled once and completed on its first dispatch's execution, each run
+// exactly once by the worker and returning the trail it should; b and c each
+// started after a ended, and d after both ended, by the steps' own clocks and
+// by the history's. The caller checks the final state.
+func checkParallel(r *runRec, execs map[string]int, pr *problems, ex func(string)) bool {
+	if len(r.Acts) != len(chain.ParallelSteps) || strings.Join(r.Trail, ",") != "a,b,c,d" {
+		return false
+	}
+	m := actsByType(r)
+	trails := map[string]string{"a": "a", "b": "a,b", "c": "a,c", "d": "a,b,c,d"}
+	for _, s := range chain.ParallelSteps {
+		a := m[s]
+		if a == nil || a.Outcome != "completed" || a.Out.Run != r.ID || strings.Join(a.Out.Trail, ",") != trails[s] ||
+			execs[r.ID+"/"+s] != 1 || a.Started == 0 || a.Completed == 0 || r.WTByDone[a.ByWT] == nil {
+			return false
+		}
+	}
+	a, b, c, d := m["a"], m["b"], m["c"], m["d"]
+	for _, x := range []*actRec{b, c} {
+		if x.Out.Start < a.Out.End || x.Scheduled < a.Completed {
+			return false
+		}
+	}
+	if d.Out.Start < max(b.Out.End, c.Out.End) || d.Scheduled < max(b.Completed, c.Completed) {
+		return false
+	}
+	if r.WTByDone[r.ClosedBy] == nil {
+		return false
+	}
+	for _, s := range chain.ParallelSteps {
+		if m[s].Attempt > 1 {
+			pr.RedispatchedSteps++
+			ex(fmt.Sprintf("%s %s ran as attempt %d", r.ID, s, m[s].Attempt))
+		}
+	}
+	return true
+}
+
+// parallelHops splits a Parallel run's time: waiting for a; the fork, from
+// a's end to b's and c's starts; the join, from the later of b and c ending
+// to d's start, and the earlier one's wait for the later; and the finish. It
+// returns how long b's and c's code overlapped (negative if they didn't) and
+// the gap between their starts, in ns.
+func parallelHops(r *runRec, B int64, add func(string, int64)) (overlap, startGap int64) {
+	m := actsByType(r)
+	a, b, c, d := m["a"], m["b"], m["c"], m["d"]
+	wtA := r.WTByDone[a.ByWT]
+	add("to_a", a.Out.Start-B)
+	add("to_a.intake", r.Started-B)
+	add("to_a.wt_queue", wtA.Started-r.Started)
+	add("to_a.wt_run", wtA.Completed-wtA.Started)
+	add("to_a.step_queue", a.Started-a.Scheduled)
+	add("to_a.pickup", a.Out.Start-a.Started)
+
+	// The fork: the workflow task after a's completion schedules b and c.
+	wtF := r.WTByDone[b.ByWT]
+	add("fork.respond", a.Completed-a.Out.End)
+	add("fork.wt_queue", wtF.Started-a.Completed)
+	add("fork.wt_run", wtF.Completed-wtF.Started)
+	for _, x := range []*actRec{b, c} {
+		add("a_"+x.Type, x.Out.Start-a.Out.End)
+		add("fork", x.Out.Start-a.Out.End)
+		add("fork.step_queue", x.Started-x.Scheduled)
+		add("fork.pickup", x.Out.Start-x.Started)
+	}
+
+	// The join: d is scheduled once the later of b and c has completed.
+	later := b
+	if c.Completed > b.Completed {
+		later = c
+	}
+	wtJ := r.WTByDone[d.ByWT]
+	add("join", d.Out.Start-max(b.Out.End, c.Out.End))
+	add("join.wait", max(b.Out.End, c.Out.End)-min(b.Out.End, c.Out.End))
+	add("join.respond", later.Completed-later.Out.End)
+	add("join.wt_queue", wtJ.Started-later.Completed)
+	add("join.wt_run", wtJ.Completed-wtJ.Started)
+	add("join.step_queue", d.Started-d.Scheduled)
+	add("join.pickup", d.Out.Start-d.Started)
+
+	addFinish(r, d, add)
+	add("a_to_close", r.Closed-a.Out.Start)
+
+	overlap = min(b.Out.End, c.Out.End) - max(b.Out.Start, c.Out.Start)
+	startGap = max(b.Out.Start, c.Out.Start) - min(b.Out.Start, c.Out.Start)
+	return overlap, startGap
+}
+
+// savedReplies is whether a run's final state holds, under "replies", the
+// replies b and c (step2 and step3) received from llmstub (LLMSTUB=true):
+// two strings, neither empty.
+func savedReplies(state map[string]any) bool {
+	replies, _ := state["replies"].(map[string]any)
+	b, _ := replies["b"].(string)
+	c, _ := replies["c"].(string)
+	return len(replies) == 2 && b != "" && c != ""
+}
+
+// withoutReplies is state less its "replies", which savedReplies checks.
+func withoutReplies(state map[string]any) map[string]any {
+	if _, ok := state["replies"]; !ok {
+		return state
+	}
+	out := map[string]any{}
+	for k, v := range state {
+		if k != "replies" {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+// usageAt is a container's cgroup usage_usec at Unix ms t, interpolated
+// between the samples around it (snaps sorted by time).
+func usageAt(snaps []cpuSnap, name string, t int64) (float64, bool) {
+	i := sort.Search(len(snaps), func(i int) bool { return snaps[i].T >= t })
+	switch {
+	case len(snaps) < 2:
+		return 0, false
+	case i == 0:
+		i = 1
+	case i == len(snaps):
+		i = len(snaps) - 1
+	}
+	a, b := snaps[i-1], snaps[i]
+	if a.Stat[name] == nil || b.Stat[name] == nil {
+		return 0, false
+	}
+	f := 0.0
+	if b.T != a.T {
+		f = math.Min(1, math.Max(0, float64(t-a.T)/float64(b.T-a.T)))
+	}
+	return a.Stat[name]["usage_usec"] + f*(b.Stat[name]["usage_usec"]-a.Stat[name]["usage_usec"]), true
+}
+
+// combineProcesses is engineProcesses over each window, as one: each
+// process's cores the mean weighted by its window's seconds, its largest
+// RSS the largest of any window, and window_s the windows' seconds summed.
+func combineProcesses(windows [][2]int64) map[string]map[string]float64 {
+	out := map[string]map[string]float64{}
+	for _, w := range windows {
+		for role, m := range engineProcesses(w[0], w[1]) {
+			o := out[role]
+			if o == nil {
+				o = map[string]float64{}
+				out[role] = o
+			}
+			o["cores"] += m["cores"] * m["window_s"]
+			o["rss_max_mb"] = math.Max(o["rss_max_mb"], m["rss_max_mb"])
+			o["window_s"] += m["window_s"]
+		}
+	}
+	for _, o := range out {
+		if o["window_s"] > 0 {
+			o["cores"] = r2(o["cores"] / o["window_s"])
+		}
+	}
+	if len(out) == 0 {
+		return nil
 	}
 	return out
 }

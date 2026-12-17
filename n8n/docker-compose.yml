@@ -1,5 +1,6 @@
 # n8n in queue mode on the same box as the other engines' runs: Postgres on
-# CPUs 0-1, the engine on 2-5, Redis on 6, the load generator and samplers on 8-11. Each service is
+# CPUs 0-1, the engine on 2-5, Redis on 6, llmstub on 7, the load generator
+# and samplers on 8-11. Each service is
 # pinned (cpuset) and capped (cpus) so none takes another's CPUs.
 name: n8n-bench
 
@@ -49,6 +50,19 @@ services:
       interval: 1s
       retries: 30
 
+  # The stub LLM (../llmstub): with LLMSTUB=true each step makes one request
+  # to it instead of sleeping. On a CPU of its own, 1 CPU and 1 GB.
+  llmstub:
+    build: ../llmstub
+    image: mergefold-llmstub
+    cpuset: "${LLMSTUB_CPUSET:-7}"
+    cpus: 1
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "Content-Type: application/json", "--post-data", '{"model":"m","max_tokens":1,"messages":[{"role":"user","content":"ping"}]}', "http://127.0.0.1:8080/v1/messages"]
+      interval: 1s
+      retries: 30
+
   # Every n8n process in one container, so the 4-CPU / 2 GB cap covers them
   # all: the main process (webhooks, enqueueing, the UI) and the workers, each
   # with its JavaScript task runner as a child process. engine/start.sh starts
@@ -64,12 +78,16 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      llmstub:
+        condition: service_healthy
     environment:
       WORKERS: "${WORKERS:-2}"
       WORKER_CONCURRENCY: "${WORKER_CONCURRENCY:-25}"
       WORKER_CONCURRENCIES: "${WORKER_CONCURRENCIES:-}"
-      # chain4-state.json keeps a state (scripts/make-workflow.js, STATE=true).
+      # chain4-state.json keeps a state (scripts/make-workflow.js, STATE=true);
+      # parallel-state.json is a -> [b, c] -> d (SHAPE=parallel). run.sh sets both.
       WORKFLOW_FILE: "${WORKFLOW_FILE:-chain4.json}"
+      WORKFLOW_ID: "${WORKFLOW_ID:-chain4bench00001}"
       DB_POOL_TOTAL: "${DB_POOL_TOTAL:-100}"
       MAIN_DB_POOL: "${MAIN_DB_POOL:-25}"
       # --- Database

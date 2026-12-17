@@ -1,5 +1,5 @@
 # Temporal on the same box as the other engines' runs: Postgres on CPUs 0-1,
-# the engine on 2-5, the load generator and samplers on 8-11. Each service
+# the engine on 2-5, llmstub on 7, the load generator and samplers on 8-11. Each service
 # is pinned (cpuset) and capped (cpus) so none takes another's CPUs.
 # Temporal needs nothing else: no Elasticsearch, visibility is in Postgres.
 name: temporal-bench
@@ -47,6 +47,19 @@ services:
     volumes:
       - ./engine:/engine:ro
 
+  # The stub LLM (../llmstub): with LLMSTUB=true each step makes one request
+  # to it instead of sleeping. On a CPU of its own, 1 CPU and 1 GB.
+  llmstub:
+    build: ../llmstub
+    image: mergefold-llmstub
+    cpuset: "${LLMSTUB_CPUSET:-7}"
+    cpus: 1
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "Content-Type: application/json", "--post-data", '{"model":"m","max_tokens":1,"messages":[{"role":"user","content":"ping"}]}', "http://127.0.0.1:8080/v1/messages"]
+      interval: 1s
+      retries: 30
+
   # Every process of the engine in one container, so the CPU and 2 GB caps
   # covers them all: the Temporal server, one process per service, and the
   # benchmark's SDK worker. engine/start.sh starts them.
@@ -59,7 +72,11 @@ services:
     depends_on:
       schema:
         condition: service_completed_successfully
+      llmstub:
+        condition: service_healthy
     environment:
+      # Set (run.sh, LLMSTUB=true): each step requests it instead of sleeping.
+      LLM_URL: "${LLM_URL:-}"
       NUM_HISTORY_SHARDS: "${NUM_HISTORY_SHARDS:-512}"
       DYNAMIC_CONFIG: "${DYNAMIC_CONFIG:-bench}"
       ACTIVITY_SLOTS: "${ACTIVITY_SLOTS:-50}"

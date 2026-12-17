@@ -44,6 +44,35 @@ Memory, mean and peak over a round:
 
 RAM is the container's cgroup `memory.current`, which counts the page cache; "Postgres processes" is `memory.stat`'s `anon`, the processes' own memory.
 
+## Parallel, in bursts
+
+The same setup, with a different workflow and load:
+
+- **A fan-out and a join**, `a → [b, c] → d`. Each step writes to the run's state, which is checked as above.
+- **Steps call a stub LLM** ([llmstub](llmstub)) instead of sleeping: `a`, `b` and `c` each make one request, and `d` saves `b`'s and `c`'s replies to the state.
+- **Bursts, not one start.** Three rounds, each of 5 bursts of 1,000 runs, 1 s apart; each round starts 5 s after every run of the one before has finished. 15,000 runs, 60,000 steps.
+- **One repetition**, measured 17 December 2026. Each number is over all 15,000 runs; the brackets give each round.
+
+Only n8n and Temporal have been run this way so far.
+
+| Engine | Runs/s | All done in | Latency p50 / p99 | Commits per run | WAL per run | Engine CPUs | Postgres CPUs |
+|---|---|---|---|---|---|---|---|
+| n8n 3.5.6 | **105** (102, 108, 107) | 142.3 s | 25.1 / 44.2 s | 49.1 | 36.7 KB | 1.98 | 0.70 |
+| Temporal 1.32.1 | **94** (110, 98, 80) | 158.9 s | 41.3 / 58.0 s | 73.4 | 124.0 KB | 1.88 | 1.01 |
+
+Every run finished, with no step lost, repeated or out of order, and all 15,000 final states were right on both. Temporal timed out 7 workflow tasks and retried them, with no effect on the runs.
+
+| Engine | Engine RAM | Postgres RAM | Postgres processes |
+|---|---|---|---|
+| n8n | 1,886 / 2,048 MB | 966 / 1,408 MB | 257 MB |
+| Temporal | 1,407 / 1,625 MB | 1,774 / 2,048 MB | 241 MB |
+
+- **`b` and `c` barely ran side by side.** On n8n they overlapped in none of the 15,000 runs: the branch runs one step after the other. On Temporal they overlapped in 1.4% of runs, and `c` started 970 ms after `b` on average.
+- **Temporal slowed round by round**, from 110 to 80 runs/s, as Postgres's memory reached its 2 GB cap.
+- **n8n's engine reached its 2 GB cap**, with no process killed.
+
+Run with `SHAPE=parallel ./published-bursts.sh` in [n8n](n8n) and `WORKFLOW=Parallel ./published-bursts.sh` in [temporal](temporal).
+
 ## What's here
 
 | Folder | What |

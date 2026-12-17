@@ -1,6 +1,6 @@
 # Raw results
 
-The files behind the tables in [../README.md](../README.md), one folder per engine. Each holds the three rounds published.
+The files behind the tables in [../README.md](../README.md), one folder per engine. Each holds the three rounds published. The `parallel-…-3x5x1000-after-done-llmstub` files in [n8n](n8n) and [temporal](temporal) are the "Parallel, in bursts" table: one file holds all three rounds, in `summary.batches`.
 
 | Folder | Format | Written by |
 |---|---|---|

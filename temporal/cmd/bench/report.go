@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"temporalbench/chain"
 )
 
 // reportMain prints result files as Markdown tables, one column per file.
@@ -45,6 +47,12 @@ func reportMain(files []string) error {
 		q := s.Problems
 		return fmt.Sprintf("%d / %d / %d / %d", q.Missing, q.ExtraExecutions, q.Failed, q.WrongOrderCount)
 	})
+	p.row("Final states checked (wrong)", func(s summary) string {
+		if s.Problems.StatesChecked == 0 && s.Problems.WrongState == 0 {
+			return "–"
+		}
+		return fmt.Sprintf("%s (%d)", n0(float64(s.Problems.StatesChecked)), s.Problems.WrongState)
+	})
 	p.row("Steps run as attempt 2+ (first dispatch lost, re-dispatched after its timeout)", func(s summary) string {
 		return fmt.Sprint(s.Problems.RedispatchedSteps)
 	})
@@ -60,7 +68,7 @@ func reportMain(files []string) error {
 		l := s.LatencyMs
 		return fmt.Sprintf("%.1f / %.1f / %.1f / %.1f s", l.P50/1000, l.P90/1000, l.P99/1000, l.Max/1000)
 	})
-	p.row("Batches submitted in", func(s summary) string {
+	p.row("Rounds submitted in", func(s summary) string {
 		var v []string
 		for _, b := range s.Submit {
 			v = append(v, fmt.Sprintf("%.1f", float64(b.SubmittedMs)/1000))
@@ -76,7 +84,7 @@ func reportMain(files []string) error {
 	})
 	fmt.Println()
 
-	fmt.Print("### Where a run's time goes\n\np50 (mean), ms, from the run's own batch start:\n\n")
+	fmt.Print("### Where a run's time goes\n\np50 (mean), ms, from the run's own round start:\n\n")
 	p.header("")
 	hop := func(label, key string) {
 		p.row(label, func(s summary) string {
@@ -87,25 +95,82 @@ func reportMain(files []string) error {
 			return fmt.Sprintf("%s (%s)", ms1(d.P50), ms1(d.Mean))
 		})
 	}
-	hop("Batch start → run created (StartWorkflowExecution)", "to_step1.intake")
-	hop("Created → first workflow task starts", "to_step1.wt_queue")
-	hop("First workflow task (worker, schedules step1)", "to_step1.wt_run")
-	hop("step1 scheduled → dispatched to the worker", "to_step1.step_queue")
-	hop("Dispatched → step1's code starts", "to_step1.pickup")
-	hop("**= waiting for step1**", "to_step1")
-	hop("step1 → step2", "step1_step2")
-	hop("step2 → step3", "step2_step3")
-	hop("step3 → step4", "step3_step4")
-	hop("… a hop: step's end → its completion recorded", "hop.respond")
-	hop("… a hop: completion → workflow task starts", "hop.wt_queue")
-	hop("… a hop: workflow task (worker)", "hop.wt_run")
-	hop("… a hop: next step scheduled → dispatched", "hop.step_queue")
-	hop("… a hop: dispatched → next step's code starts", "hop.pickup")
-	hop("step4's end → run recorded finished", "finish")
-	hop("… step4's completion recorded", "finish.respond")
-	hop("… completion → last workflow task starts", "finish.wt_queue")
-	hop("… last workflow task (worker)", "finish.wt_run")
-	hop("step1's start → run finished", "step1_to_close")
+	var anyChain, anyParallel bool
+	for _, s := range rs {
+		if s.Options.Workflow == chain.ParallelWorkflowType {
+			anyParallel = true
+		} else {
+			anyChain = true
+		}
+	}
+	if anyParallel {
+		hop("Round start → run created (StartWorkflowExecution)", "to_a.intake")
+		hop("Created → first workflow task starts", "to_a.wt_queue")
+		hop("First workflow task (worker, schedules a)", "to_a.wt_run")
+		hop("a scheduled → dispatched to the worker", "to_a.step_queue")
+		hop("Dispatched → a's code starts", "to_a.pickup")
+		hop("**= waiting for a**", "to_a")
+		hop("a → b", "a_b")
+		hop("a → c", "a_c")
+		hop("… fork: a's end → its completion recorded", "fork.respond")
+		hop("… fork: completion → workflow task starts", "fork.wt_queue")
+		hop("… fork: workflow task (worker, schedules b and c)", "fork.wt_run")
+		hop("… fork: b or c scheduled → dispatched", "fork.step_queue")
+		hop("… fork: dispatched → b's or c's code starts", "fork.pickup")
+		hop("Join: the earlier of b and c's end → the later's end", "join.wait")
+		hop("Join: the later of b and c's end → d starts", "join")
+		hop("… join: the later's completion recorded", "join.respond")
+		hop("… join: completion → workflow task starts", "join.wt_queue")
+		hop("… join: workflow task (worker, schedules d)", "join.wt_run")
+		hop("… join: d scheduled → dispatched", "join.step_queue")
+		hop("… join: dispatched → d's code starts", "join.pickup")
+		hop("d's end → run recorded finished", "finish")
+		hop("… d's completion recorded", "finish.respond")
+		hop("… completion → last workflow task starts", "finish.wt_queue")
+		hop("… last workflow task (worker)", "finish.wt_run")
+		hop("a's start → run finished", "a_to_close")
+		p.row("b and c overlapping, mean / p50 / min ms", func(s summary) string {
+			d := dget(s.Parallel, "bc_overlap_ms")
+			if d.N == 0 {
+				return "–"
+			}
+			return fmt.Sprintf("%s / %s / %s", ms2(d.Mean), ms2(d.P50), ms2(d.Min))
+		})
+		p.row("Runs whose b and c overlapped", func(s summary) string {
+			if s.Parallel == nil {
+				return "–"
+			}
+			return fmt.Sprintf("%v %%", s.Parallel["bc_concurrent_pct"])
+		})
+		p.row("Gap between b's and c's starts, mean / p99 ms", func(s summary) string {
+			d := dget(s.Parallel, "bc_start_gap_ms")
+			if d.N == 0 {
+				return "–"
+			}
+			return fmt.Sprintf("%s / %s", ms2(d.Mean), ms2(d.P99))
+		})
+	}
+	if anyChain {
+		hop("Round start → run created (StartWorkflowExecution)", "to_step1.intake")
+		hop("Created → first workflow task starts", "to_step1.wt_queue")
+		hop("First workflow task (worker, schedules step1)", "to_step1.wt_run")
+		hop("step1 scheduled → dispatched to the worker", "to_step1.step_queue")
+		hop("Dispatched → step1's code starts", "to_step1.pickup")
+		hop("**= waiting for step1**", "to_step1")
+		hop("step1 → step2", "step1_step2")
+		hop("step2 → step3", "step2_step3")
+		hop("step3 → step4", "step3_step4")
+		hop("… a hop: step's end → its completion recorded", "hop.respond")
+		hop("… a hop: completion → workflow task starts", "hop.wt_queue")
+		hop("… a hop: workflow task (worker)", "hop.wt_run")
+		hop("… a hop: next step scheduled → dispatched", "hop.step_queue")
+		hop("… a hop: dispatched → next step's code starts", "hop.pickup")
+		hop("step4's end → run recorded finished", "finish")
+		hop("… step4's completion recorded", "finish.respond")
+		hop("… completion → last workflow task starts", "finish.wt_queue")
+		hop("… last workflow task (worker)", "finish.wt_run")
+		hop("step1's start → run finished", "step1_to_close")
+	}
 	fmt.Println()
 
 	fmt.Print("### Per step, and the worker's slots\n\n")

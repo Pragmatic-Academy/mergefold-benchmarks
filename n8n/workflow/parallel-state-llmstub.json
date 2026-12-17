@@ -1,0 +1,164 @@
+{
+  "id": "parallelbench001",
+  "name": "parallel",
+  "active": false,
+  "nodes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000100",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "7a4c2d3b-5e6f-4a71-9b8c-0d1e2f3a4b5c",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "parallel",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "name": "a",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const t0 = Date.now();\nconst reply = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://llmstub:8080/v1/messages',\n  body: { model: 'llmstub', max_tokens: 256, messages: [{ role: 'user', content: 'Classify the ticket of step a' }] },\n  json: true,\n});\nif (reply?.content?.[0]?.type !== 'text') throw new Error('llmstub: no text block: ' + JSON.stringify(reply));\nconst t1 = Date.now();\nconst prev = $input.first().json;\nconst writes = {\"map\":{\"a\":1,\"b\":2,\"c\":3}};\nreturn [{ json: {\n  run: prev.run ?? prev.body.run,\n  trail: [...(prev.trail ?? []), 'a'],\n  t: { ...(prev.t ?? {}), a: [t0, t1] },\n  state: { ...(prev.state ?? {}), ...writes },\n  wrote: { ...(prev.wrote ?? {}), ...Object.fromEntries(Object.keys(writes).map((k) => [k, t1])) },\n  replies: { ...(prev.replies ?? {}), a: reply.content[0].text },\n} }];"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "name": "b",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        -120
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const t0 = Date.now();\nconst reply = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://llmstub:8080/v1/messages',\n  body: { model: 'llmstub', max_tokens: 256, messages: [{ role: 'user', content: 'Classify the ticket of step b' }] },\n  json: true,\n});\nif (reply?.content?.[0]?.type !== 'text') throw new Error('llmstub: no text block: ' + JSON.stringify(reply));\nconst t1 = Date.now();\nconst prev = $input.first().json;\nconst writes = {\"list\":[1,2,3]};\nreturn [{ json: {\n  run: prev.run ?? prev.body.run,\n  trail: [...(prev.trail ?? []), 'b'],\n  t: { ...(prev.t ?? {}), b: [t0, t1] },\n  state: { ...(prev.state ?? {}), ...writes },\n  wrote: { ...(prev.wrote ?? {}), ...Object.fromEntries(Object.keys(writes).map((k) => [k, t1])) },\n  replies: { ...(prev.replies ?? {}), b: reply.content[0].text },\n} }];"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000103",
+      "name": "c",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        120
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const t0 = Date.now();\nconst reply = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://llmstub:8080/v1/messages',\n  body: { model: 'llmstub', max_tokens: 256, messages: [{ role: 'user', content: 'Classify the ticket of step c' }] },\n  json: true,\n});\nif (reply?.content?.[0]?.type !== 'text') throw new Error('llmstub: no text block: ' + JSON.stringify(reply));\nconst t1 = Date.now();\nconst prev = $input.first().json;\nconst writes = {\"map\":{\"a\":10,\"b\":20,\"c\":30}};\nreturn [{ json: {\n  run: prev.run ?? prev.body.run,\n  trail: [...(prev.trail ?? []), 'c'],\n  t: { ...(prev.t ?? {}), c: [t0, t1] },\n  state: { ...(prev.state ?? {}), ...writes },\n  wrote: { ...(prev.wrote ?? {}), ...Object.fromEntries(Object.keys(writes).map((k) => [k, t1])) },\n  replies: { ...(prev.replies ?? {}), c: reply.content[0].text },\n} }];"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000104",
+      "name": "join",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000105",
+      "name": "d",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const t0 = Date.now();\nconst items = $input.all().map((i) => i.json);\nif (items.length !== 2) throw new Error('d: expected 2 items from the join, got ' + items.length);\nconst run = items[0].run;\nif (items.some((i) => i.run !== run)) throw new Error('d: items from different runs');\nconst state = {}, wrote = {};\nfor (const i of items)\n  for (const [k, v] of Object.entries(i.state ?? {}))\n    if (!(k in wrote) || (i.wrote?.[k] ?? 0) > wrote[k]) { state[k] = v; wrote[k] = i.wrote?.[k] ?? 0; }\nif (JSON.stringify(state.list) !== '[1,2,3]' || JSON.stringify(state.map) !== '{\"a\":10,\"b\":20,\"c\":30}')\n  throw new Error('d: branches not merged: ' + JSON.stringify(state));\nconst replies = Object.assign({}, ...items.map((i) => i.replies ?? {}));\nif (typeof replies.b !== 'string' || !replies.b || typeof replies.c !== 'string' || !replies.c)\n  throw new Error('d: missing b\\'s or c\\'s reply: ' + JSON.stringify(replies));\nconst t1 = Date.now();\nconst trail = [];\nfor (const i of items) for (const s of i.trail ?? []) if (!trail.includes(s)) trail.push(s);\nconst t = Object.assign({}, ...items.map((i) => i.t ?? {}), { d: [t0, t1] });\nreturn [{ json: {\n  run,\n  trail: [...trail, 'd'],\n  t,\n  state: { ...state, ...{\"list\":[10,20,30]}, replies: { b: replies.b, c: replies.c } },\n} }];"
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "a",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "a": {
+      "main": [
+        [
+          {
+            "node": "b",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "c",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "b": {
+      "main": [
+        [
+          {
+            "node": "join",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "c": {
+      "main": [
+        [
+          {
+            "node": "join",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "join": {
+      "main": [
+        [
+          {
+            "node": "d",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

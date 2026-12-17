@@ -22,7 +22,7 @@ rm -f /tmp/workers-ready
 
 echo "[bench] importing and publishing the workflow"
 DB_POSTGRESDB_POOL_SIZE=2 n8n import:workflow --input="/bench/workflow/${WORKFLOW_FILE:-chain4.json}"
-DB_POSTGRESDB_POOL_SIZE=2 n8n publish:workflow --id=chain4bench00001
+DB_POSTGRESDB_POOL_SIZE=2 n8n publish:workflow --id="${WORKFLOW_ID:-chain4bench00001}"
 
 echo "[bench] main: pool $MAIN_DB_POOL; $WORKERS workers, concurrency $WORKER_CONCURRENCIES, pool $worker_pool each"
 mkdir -p /tmp/bench
