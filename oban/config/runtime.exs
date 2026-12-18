@@ -26,4 +26,6 @@ config :oban_bench,
   llm_calls: System.get_env("LLM_CALLS", "0") == "1",
   llmstub_url: System.get_env("LLMSTUB_URL", "http://localhost:8080"),
   llmstub_pool_size: int_env.("LLMSTUB_POOL_SIZE", 256),
-  sleep_ms: int_env.("SLEEP_MS", 10)
+  sleep_ms: int_env.("SLEEP_MS", 10),
+  # The parallel workflow's join: counter (default) or generic (ObanBench.Join).
+  join: if(System.get_env("JOIN", "counter") == "generic", do: :generic, else: :counter)

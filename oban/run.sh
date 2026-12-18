@@ -32,6 +32,8 @@ SIZE="${SIZE:-10000}"
 ROUNDS="${ROUNDS:-3}"
 MODE="${MODE:-burst}"
 WORKFLOW="${WORKFLOW:-chain}"
+# WORKFLOW=parallel: JOIN=generic joins with ObanBench.Join instead of a counter.
+export JOIN="${JOIN:-counter}"
 # MODE=bursts: each round BURSTS bursts of SIZE / BURSTS runs, BURST_INTERVAL
 # s apart, every run started on its own; a round starts INTERVAL s after
 # every run of the one before has finished. All rounds in one BEAM.
@@ -49,7 +51,9 @@ export PG_MAX_CONNECTIONS="${PG_MAX_CONNECTIONS:-300}" \
   OBAN_CONCURRENCY="${OBAN_CONCURRENCY:-100}" POOL_SIZE="${POOL_SIZE:-100}" POOL_COUNT="${POOL_COUNT:-1}"
 llm_label=""
 if [ "$LLM_CALLS" = 1 ]; then llm_label=", llmstub"; fi
-LABEL="${LABEL:-oban $WORKFLOW$llm_label, concurrency $OBAN_CONCURRENCY, $POOL_SIZE connections}"
+join_label=""
+if [ "$WORKFLOW" = parallel ] && [ "$JOIN" = generic ]; then join_label=", generic join"; fi
+LABEL="${LABEL:-oban $WORKFLOW$join_label$llm_label, concurrency $OBAN_CONCURRENCY, $POOL_SIZE connections}"
 
 P=$COMPOSE_PROJECT_NAME
 stamp=$(date +%Y%m%d-%H%M%S)

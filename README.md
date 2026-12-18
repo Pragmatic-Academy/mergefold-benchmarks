@@ -62,6 +62,7 @@ RAM is the container's cgroup `memory.current`, mean and peak over the scenario,
 | Engine | Runs/s | All done in | Latency p50 / p99 | Commits per run | WAL per run | Engine CPUs | Postgres CPUs |
 |---|---|---|---|---|---|---|---|
 | Oban 2.24.2 | **962** (979, 928, 982) | 15.6 s | 1.0 / 1.5 s | 12.7 | 14.3 KB | 1.33 | 1.48 |
+| Oban 2.24.2, generic join | **875** (867, 872, 887) | 17.1 s | 1.5 / 2.0 s | 12.4 | 14.9 KB | 1.38 | 1.59 |
 | Mergefold (d17c1d0) | **725** (724, 720, 733) | 20.7 s | 2.5 / 3.6 s | 9.9 | 13.2 KB | 1.32 | 1.84 |
 | LangGraph 1.3.3 | **372** (397, 357, 365) | 40.3 s | 5.7 / 9.7 s | 11.2 | 20.9 KB | 1.98 | 0.51 |
 | n8n 3.5.6 | **105** (102, 108, 107) | 142.3 s | 25.1 / 44.2 s | 49.1 | 36.7 KB | 1.98 | 0.70 |
@@ -70,12 +71,14 @@ RAM is the container's cgroup `memory.current`, mean and peak over the scenario,
 | Engine | Engine RAM | Postgres RAM | Postgres processes |
 |---|---|---|---|
 | Oban | 194 / 228 MB | 570 / 772 MB | 250 MB |
+| Oban, generic join | 193 / 232 MB | 585 / 786 MB | 252 MB |
 | Mergefold | 218 / 256 MB | 835 / 1,106 MB | 413 MB |
 | LangGraph | 247 / 251 MB | 747 / 1,157 MB | 220 MB |
 | n8n | 1,886 / 2,048 MB | 966 / 1,408 MB | 257 MB |
 | Temporal | 1,407 / 1,625 MB | 1,774 / 2,048 MB | 241 MB |
 
 - **Oban beat Mergefold on the parallel workflow, 962 to 725 runs/s**, and kept up with the load: runs arrive at 1,000 a second, and it finished each round within 1.4 s of its last burst. Open-source Oban has no workflows, so its harness writes the fork and the join into the jobs: `a` inserts `b`'s and `c`'s jobs, and whichever of them commits second inserts `d`'s (see [oban](oban)). That costs one row update per branch, lighter than a workflow engine's own fan-in.
+- **With a generic join, Oban ran at 875 runs/s, 9% slower, still ahead of Mergefold's 725.** The counter above works for this one workflow, but a retried branch would count twice. The generic join (`JOIN=generic`, [oban/lib/oban_bench/join.ex](oban/lib/oban_bench/join.ex)) is what a workflow engine on plain Oban would need: the fork records how many arrivals the join expects, each branch inserts its own arrival row with its output under a unique key (so a retry inserts nothing), skipped branches arrive as skipped, and the last arrival merges every output, raising if two branches wrote the same key, and inserts `d`'s job. It inserts about 2 more rows per run, and Postgres used 7% more CPU. Mergefold also keeps each run's history and fork records, which neither Oban join does. The two Oban runs were 5 hours apart, so part of the 9% may be the machine.
 - **How often `b` and `c` ran side by side:** in every run on LangGraph, in 95% of runs on Oban, in 69% on Mergefold, in 1.4% on Temporal and in none on n8n, which runs the branches one after the other. With llmstub answering at once, each branch takes about a millisecond on Mergefold, so its overlaps are short.
 - **Mergefold's Postgres was the limit**, at 1.84 of 2 CPUs; Oban's used 1.48. LangGraph, n8n and Temporal again ran into their engine's 2 CPUs.
 - **Temporal slowed round by round**, from 110 to 80 runs/s, as in the sequential workflow. It timed out 7 workflow tasks and retried them, with no effect on the runs.

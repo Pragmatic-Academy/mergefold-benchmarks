@@ -49,7 +49,7 @@ defmodule ObanBench.Workloads.Oban do
 
   @impl true
   def reset(conf) do
-    conf.repo.query!("TRUNCATE #{table(conf)}, #{Chain.states_table()}", [], timeout: :infinity)
+    conf.repo.query!("TRUNCATE #{table(conf)}, #{Chain.states_table()}, #{ObanBench.Join.arrivals_table()}", [], timeout: :infinity)
 
     :ok
   end

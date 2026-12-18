@@ -19,6 +19,10 @@ defmodule ObanBench.Parallel do
     * `d` reads the state, checks it holds `b`'s list and `c`'s map (and,
       with llmstub, both replies), then writes its own.
 
+  With `JOIN=generic` the fork and the join are `ObanBench.Join`'s instead:
+  idempotent arrivals, an expected count, skipped branches and merge
+  conflicts, what an engine needs in general.
+
   Every job is this worker, its run and its node in its args, on the same
   queue as the chain's jobs.
   """
@@ -26,7 +30,13 @@ defmodule ObanBench.Parallel do
   use Oban.Worker, queue: :chain
 
   alias ObanBench.Chain
+  alias ObanBench.Join
   alias ObanBench.Step
+
+  @branches ~w(b c)
+
+  @doc "The join in use: `:counter` (the default) or `:generic` (`JOIN`)."
+  def join, do: Application.get_env(:oban_bench, :join, :counter)
 
   @doc "The job that starts the run `run`."
   def first(run), do: new(%{"run" => run, "node" => "a"})
@@ -45,12 +55,44 @@ defmodule ObanBench.Parallel do
   end
 
   defp write(repo, run, "a", changes) do
-    repo.query!("INSERT INTO #{Chain.states_table()} (run, state) VALUES ($1, $2)", [run, changes])
-    [_b, _c] = Oban.insert_all([job(run, "b"), job(run, "c")])
+    # With the generic join, the expected count goes in with the state row.
+    expected = if join() == :generic, do: length(@branches)
+
+    repo.query!(
+      "INSERT INTO #{Chain.states_table()} (run, state, expected) VALUES ($1, $2, $3)",
+      [run, changes, expected]
+    )
+
+    [_b, _c] = Oban.insert_all(Enum.map(@branches, &job(run, &1)))
     :ok
   end
 
-  defp write(repo, run, branch, changes) when branch in ["b", "c"] do
+  defp write(repo, run, branch, changes) when branch in @branches do
+    if join() == :generic,
+      do: generic(repo, run, branch, changes),
+      else: counter(repo, run, changes)
+  end
+
+  defp write(repo, run, "d", changes) do
+    %{num_rows: 1} =
+      repo.query!("UPDATE #{Chain.states_table()} SET state = state || $2 WHERE run = $1", [
+        run,
+        changes
+      ])
+
+    :ok
+  end
+
+  defp generic(repo, run, branch, changes) do
+    case Join.arrive(repo, Chain.states_table(), run, "d", branch, changes) do
+      :last -> {:ok, _d} = Oban.insert(job(run, "d"))
+      _waiting_or_duplicate -> :ok
+    end
+
+    :ok
+  end
+
+  defp counter(repo, run, changes) do
     %{rows: [[joined]]} =
       repo.query!(
         """
@@ -61,16 +103,6 @@ defmodule ObanBench.Parallel do
       )
 
     if joined == 2, do: {:ok, _d} = Oban.insert(job(run, "d"))
-    :ok
-  end
-
-  defp write(repo, run, "d", changes) do
-    %{num_rows: 1} =
-      repo.query!("UPDATE #{Chain.states_table()} SET state = state || $2 WHERE run = $1", [
-        run,
-        changes
-      ])
-
     :ok
   end
 
