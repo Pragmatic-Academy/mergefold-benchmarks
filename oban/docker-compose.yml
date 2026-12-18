@@ -78,7 +78,6 @@ services:
       LLM_CALLS: "${LLM_CALLS:-0}"
       LLMSTUB_URL: http://llmstub:8080
       SLEEP_MS: "${SLEEP_MS:-10}"
-      JOIN: "${JOIN:-counter}"
     volumes:
       - .:/app
       - build:/app/_build

@@ -1,8 +1,8 @@
 defmodule ObanBench.Join do
   @moduledoc """
-  A generic join for `ObanBench.Parallel` (`JOIN=generic`), in place of its
-  counter (`JOIN=counter`, the default). It's what a workflow engine on
-  plain Oban would need, measured on the same fork `a -> [b, c] -> d`:
+  An idempotent join, `ObanBench.Parallel`'s: what a workflow engine on
+  plain Oban needs to join branches, measured on the fork
+  `a -> [b, c] -> d`:
 
     * **Expected count at the fork.** The forking step writes how many
       arrivals the join expects, in the transaction that inserts the
@@ -11,7 +11,7 @@ defmodule ObanBench.Join do
       `(run, join, branch)`, keyed uniquely, with its output. A branch that
       runs again after committing inserts nothing and does nothing else.
     * **Skipped branches.** A branch a conditional edge doesn't take
-      arrives as skipped (`skip/4`), so the join doesn't wait for it.
+      arrives as skipped (`skip/5`), so the join doesn't wait for it.
     * **No hot row per arrival.** Branches only insert their own rows; the
       run's state row is locked once per arrival, briefly, to count, and
       written only by the last arrival.

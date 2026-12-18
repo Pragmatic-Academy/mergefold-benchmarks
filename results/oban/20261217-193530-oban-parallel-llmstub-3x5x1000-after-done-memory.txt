@@ -1,2 +1,0 @@
-app average MB 194 peak MB 228 anon average MB 167
-pg average MB 570 peak MB 772 anon average MB 250

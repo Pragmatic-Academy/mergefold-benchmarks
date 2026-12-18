@@ -1,6 +1,6 @@
 defmodule ObanBench.Repo.Migrations.AddObanJoinArrivals do
   @moduledoc """
-  The generic join (`ObanBench.Join`): how many arrivals each run's join
+  The idempotent join (`ObanBench.Join`): how many arrivals each run's join
   expects, and one row per branch that arrived (or was skipped).
   """
 
