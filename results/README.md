@@ -1,6 +1,6 @@
 # Raw results
 
-The files behind the tables in [../README.md](../README.md), one folder per engine. The 17 December files are the two benchmarks there (Oban's parallel workflow is from 18 December), one file per engine and workflow, each holding all three rounds (per round under `batches`, `summary.batches` on n8n and Temporal, `bursts.batches` on Mergefold and Oban). Mergefold's and Oban's memory figures are in the `-memory.txt` file next to each run.
+The files behind the tables in [../README.md](../README.md), one folder per engine. The files behind the tables are from 17 December, except Mergefold's (e04fc17) and Oban's parallel workflow, from 18 December; Mergefold's d17c1d0 files are an earlier commit's, one file per engine and workflow, each holding all three rounds (per round under `batches`, `summary.batches` on n8n and Temporal, `bursts.batches` on Mergefold and Oban). Mergefold's and Oban's memory figures are in the `-memory.txt` file next to each run.
 
 The 16 December files are an earlier test, no longer in the README: one burst of 10,000 runs whose steps slept 10 ms, three rounds per engine.
 

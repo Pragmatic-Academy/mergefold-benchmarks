@@ -1,0 +1,3 @@
+Each container's cgroup memory, sampled every 0.25 s; mean over the measured window, and the peak. "anon" is the processes' own memory, without page cache.
+app average MB 210 peak MB 243 anon average MB 181
+pg average MB 712 peak MB 962 anon average MB 316
