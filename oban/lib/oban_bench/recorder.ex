@@ -14,6 +14,7 @@ defmodule ObanBench.Recorder do
   @nodes :oban_bench_nodes
   @done :oban_bench_done
   @waiters :oban_bench_waiters
+  @repeats :oban_bench_repeats
 
   # :counters slots.
   @jobs 1
@@ -51,9 +52,24 @@ defmodule ObanBench.Recorder do
   def invoked(run_id, planned, started, returned),
     do: :ets.insert(@runs, {run_id, planned, started, returned})
 
-  @doc "Records that `node` of the run `run_id` ran from `started` to `finished`."
-  def node_ran(run_id, node, started, finished),
-    do: :ets.insert(@nodes, {{run_id, node}, started, finished})
+  @doc """
+  Records that `node` of the run `run_id` ran from `started` to `finished`.
+  A node that ran before for the run keeps its last times, and is counted
+  in `repeats/0`.
+  """
+  def node_ran(run_id, node, started, finished) do
+    record = {{run_id, node}, started, finished}
+
+    unless :ets.insert_new(@nodes, record) do
+      :ets.insert(@nodes, record)
+      :ets.update_counter(@repeats, {run_id, node}, 1, {{run_id, node}, 0})
+    end
+
+    true
+  end
+
+  @doc "Each `{run_id, node}` that ran more than once, with how many times more."
+  def repeats, do: :ets.tab2list(@repeats)
 
   @doc "Waits for the run `run_id` to finish, for at most `timeout` ms. Returns its end, or `:timeout`."
   def await(run_id, timeout) do
@@ -117,7 +133,7 @@ defmodule ObanBench.Recorder do
 
   @impl true
   def init(nil) do
-    for table <- [@runs, @nodes, @done, @waiters] do
+    for table <- [@runs, @nodes, @done, @waiters, @repeats] do
       :ets.new(table, [
         :named_table,
         :public,

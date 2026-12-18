@@ -11,6 +11,9 @@ defmodule ObanBench.Load do
       latency counts from when it was planned (no coordinated omission).
     * `burst/2` starts many runs at once, in one batch: how fast a backlog
       drains.
+    * `bursts/7` starts a batch in bursts a fixed time apart, each run on its
+      own (`invoke`, not one batch insert), as the other engines' harnesses
+      do with `--bursts`: how a backlog that keeps arriving drains.
 
   Each takes the workload's module and the context its `prepare/0` returned.
   """
@@ -71,6 +74,55 @@ defmodule ObanBench.Load do
     returned = Recorder.now()
     for run_id <- run_ids, do: Recorder.invoked(run_id, started, started, returned)
     run_ids
+  end
+
+  @doc """
+  Starts `bursts` bursts of `burst_size` runs each, `interval_ms` apart
+  (start to start), numbered from `first`. Each run is started on its own,
+  by `submitters` processes taking the runs in order, as many at once as
+  there are submitters. A burst doesn't wait for the one before to be
+  accepted: its runs are due at its scheduled start, and each run's latency
+  counts from it (no coordinated omission). A run that fails to start is
+  counted (`Recorder.invoke_failed/0`).
+
+  Returns the batch's start, its bursts' scheduled starts, the IDs of the
+  runs started, how many failed to start, and when the last start returned.
+  """
+  def bursts(workload, context, first, bursts, burst_size, interval_ms, submitters) do
+    start = Recorder.now()
+    burst_starts = for k <- 0..(bursts - 1)//1, do: start + k * interval_ms * 1000
+
+    due =
+      burst_starts
+      |> Stream.with_index()
+      |> Stream.flat_map(fn {burst_start, k} ->
+        wait = div(burst_start - Recorder.now(), 1000)
+        if wait > 0, do: Process.sleep(wait)
+        Enum.map(0..(burst_size - 1)//1, &{first + k * burst_size + &1, burst_start})
+      end)
+
+    results =
+      Task.Supervisor.async_stream_nolink(
+        ObanBench.TaskSupervisor,
+        due,
+        fn {i, planned} -> invoke(workload, context, i, planned) end,
+        max_concurrency: submitters,
+        ordered: false,
+        timeout: :infinity
+      )
+      |> Enum.to_list()
+
+    run_ids = for {:ok, run_id} <- results, do: run_id
+    failed = length(results) - length(run_ids)
+    for _ <- 1..failed//1, do: Recorder.invoke_failed()
+
+    %{
+      start: start,
+      burst_starts: burst_starts,
+      run_ids: run_ids,
+      failed: failed,
+      submitted: Recorder.now()
+    }
   end
 
   @doc "Waits until every run in `run_ids` has finished, for at most `timeout_ms` in all."

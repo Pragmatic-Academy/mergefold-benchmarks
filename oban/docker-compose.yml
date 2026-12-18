@@ -36,6 +36,20 @@ services:
       interval: 1s
       retries: 30
 
+  # The stub LLM (../llmstub): with LLM_CALLS=1 each step but the last makes
+  # one request to it instead of sleeping. On a CPU of its own, as in the
+  # other engines' harnesses.
+  llmstub:
+    build: ../llmstub
+    image: mergefold-llmstub
+    cpuset: "${LLMSTUB_CPUSET:-7}"
+    cpus: 1
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "Content-Type: application/json", "--post-data", '{"model":"m","max_tokens":1,"messages":[{"role":"user","content":"ping"}]}', "http://127.0.0.1:8080/v1/messages"]
+      interval: 1s
+      retries: 30
+
   # The stock Elixir image with this directory mounted: it compiles into a
   # volume of its own (run.sh does), apart from any _build on the host, and
   # fetches the dependencies, all public Hex packages, into deps/.
@@ -49,6 +63,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      llmstub:
+        condition: service_healthy
     environment:
       MIX_ENV: prod
       # Containers that share the build volume can't share Mix's lock on it,
@@ -59,6 +75,9 @@ services:
       POOL_SIZE: "${POOL_SIZE:-100}"
       POOL_COUNT: "${POOL_COUNT:-1}"
       OBAN_CONCURRENCY: "${OBAN_CONCURRENCY:-100}"
+      LLM_CALLS: "${LLM_CALLS:-0}"
+      LLMSTUB_URL: http://llmstub:8080
+      SLEEP_MS: "${SLEEP_MS:-10}"
     volumes:
       - .:/app
       - build:/app/_build

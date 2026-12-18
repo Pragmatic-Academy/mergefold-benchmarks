@@ -1,24 +1,29 @@
 defmodule ObanBench.Workloads.Oban do
   @moduledoc """
-  Oban running `ObanBench.Chain`, a chain of four jobs, on this
-  node's `chain` queue.
+  Oban running the current workflow (`ObanBench.Workflow`) on this node's
+  `chain` queue: `ObanBench.Chain`, a chain of four jobs, or
+  `ObanBench.Parallel`, a fork and a join.
 
-  A run has finished once its last job, `job4`, has been recorded as
+  A run has finished once its last job (`job4`, or `d`) has been recorded as
   completed: Oban emits `[:oban, :job, :stop]` after that update.
 
-  Its hops, each from one job's sleep ending to the next one's starting:
+  Its hops, each from one job's step ending to the next one's starting:
 
-    * `pickup` — the run's start returning to `job1` starting: the producer
-      claiming it.
-    * `job1_job2`, `job2_job3`, `job3_job4` — a job's insert of the next,
-      its completion, and the next one's claim.
-    * `finish` — `job4` ending to its completion.
+    * `pickup` — the run's start returning to the first job starting: the
+      producer claiming it.
+    * in `chain`, `job1_job2`, `job2_job3`, `job3_job4` — a job's insert of
+      the next, its completion, and the next one's claim.
+    * in `parallel`, `a_b` and `a_c` — the fork; `join` — the later of `b`
+      and `c` ending to `d` starting.
+    * `finish` — the last job's step ending to its completion.
   """
 
   @behaviour ObanBench.Workload
 
   alias ObanBench.Chain
+  alias ObanBench.Parallel
   alias ObanBench.Recorder
+  alias ObanBench.Workflow
 
   @queue "chain"
 
@@ -44,7 +49,9 @@ defmodule ObanBench.Workloads.Oban do
 
   @impl true
   def reset(conf) do
-    conf.repo.query!("TRUNCATE #{table(conf)}, #{Chain.states_table()}", [], timeout: :infinity)
+    conf.repo.query!(
+      "TRUNCATE #{table(conf)}, #{Chain.states_table()}, #{ObanBench.Join.arrivals_table()}",
+      [], timeout: :infinity)
 
     :ok
   end
@@ -52,7 +59,7 @@ defmodule ObanBench.Workloads.Oban do
   @impl true
   def invoke(_conf, _i) do
     run = run_id()
-    {:ok, _job} = Oban.insert(Chain.first(run))
+    {:ok, _job} = Oban.insert(first(run))
     run
   end
 
@@ -63,7 +70,7 @@ defmodule ObanBench.Workloads.Oban do
     {:ok, :ok} =
       conf.repo.transact(fn ->
         runs
-        |> Enum.map(&Chain.first/1)
+        |> Enum.map(&first/1)
         |> Enum.chunk_every(@chunk)
         |> Enum.each(&Oban.insert_all/1)
 
@@ -80,7 +87,7 @@ defmodule ObanBench.Workloads.Oban do
         """
         SELECT count(*) FROM unnest($1::bigint[]) AS r(run)
         LEFT JOIN #{Chain.states_table()} s ON s.run = r.run
-        WHERE s.state IS DISTINCT FROM $2::jsonb
+        WHERE NOT coalesce(#{right_state()}, false)
         """,
         [run_ids, ObanBench.Step.final_state()],
         timeout: :infinity
@@ -89,18 +96,46 @@ defmodule ObanBench.Workloads.Oban do
     %{checked: length(run_ids), wrong: wrong}
   end
 
-  @impl true
-  def tasks_per_run, do: Chain.steps()
+  # A run's final state is right if it holds exactly the map and the list
+  # its last writes gave and, with llmstub, the replies `b` (or `job2`) and
+  # `c` (or `job3`) wrote, both non-empty, saved by the last node as
+  # `replies`, and nothing else.
+  defp right_state do
+    if ObanBench.LLM.enabled?() do
+      """
+      s.state - 'reply_b' - 'reply_c' - 'replies' = $2::jsonb
+        AND s.state->>'reply_b' <> '' AND s.state->>'reply_c' <> ''
+        AND s.state->'replies' = jsonb_build_object('b', s.state->'reply_b', 'c', s.state->'reply_c')
+      """
+    else
+      "s.state = $2::jsonb"
+    end
+  end
 
   @impl true
-  def critical_path_ms, do: Chain.steps() * ObanBench.Step.sleep_ms()
+  def branches(run_ids) do
+    if Workflow.branched?(), do: ObanBench.Workload.branches(run_ids)
+  end
 
   @impl true
-  def hop_names, do: ObanBench.Workload.chain_hop_names(steps())
+  def tasks_per_run, do: Workflow.tasks_per_run()
 
   @impl true
-  def hops(run, returned, finished),
-    do: ObanBench.Workload.chain_hops(run, steps(), returned, finished)
+  def critical_path_ms, do: Workflow.critical_path_ms()
+
+  @impl true
+  def hop_names do
+    if Workflow.branched?(),
+      do: [:pickup, :a_b, :a_c, :join, :finish],
+      else: ObanBench.Workload.chain_hop_names(Workflow.nodes())
+  end
+
+  @impl true
+  def hops(run, returned, finished) do
+    if Workflow.branched?(),
+      do: ObanBench.Workload.fork_join_hops(run, returned, finished),
+      else: ObanBench.Workload.chain_hops(run, Workflow.nodes(), returned, finished)
+  end
 
   @impl true
   def settings(conf) do
@@ -117,9 +152,9 @@ defmodule ObanBench.Workloads.Oban do
   def profile(conf) do
     %{
       job_event: [:oban, :job],
-      kinds: steps(),
+      kinds: Workflow.nodes(),
       watches?: fn metadata -> metadata[:queue] == @queue end,
-      kind: fn job -> "job#{job.args["step"]}" end,
+      kind: fn job -> node_name(job.args) end,
       enqueued_at: & &1.scheduled_at,
       claim?: &(&1 == "oban.fetch"),
       ack?: &(&1 == "oban.complete"),
@@ -133,7 +168,7 @@ defmodule ObanBench.Workloads.Oban do
   def handle_job(event, _measurements, %{queue: @queue, job: job} = metadata, _config) do
     if event == [:oban, :job, :stop] and metadata[:state] == :success do
       Recorder.job_ended(:ok)
-      if job.args["step"] == Chain.steps(), do: Recorder.run_finished(job.args["run"])
+      if node_name(job.args) == Workflow.last_node(), do: Recorder.run_finished(job.args["run"])
     else
       Recorder.job_ended(:failed)
     end
@@ -172,7 +207,10 @@ defmodule ObanBench.Workloads.Oban do
 
   defp table(conf), do: ~s("#{conf.prefix}".oban_jobs)
 
-  defp steps, do: Enum.map(1..Chain.steps(), &"job#{&1}")
+  defp first(run), do: if(Workflow.branched?(), do: Parallel.first(run), else: Chain.first(run))
+
+  defp node_name(%{"node" => _} = args), do: Parallel.node_name(args)
+  defp node_name(args), do: Chain.node_name(args)
 
   defp run_id, do: System.unique_integer([:positive, :monotonic])
 

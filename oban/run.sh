@@ -5,6 +5,10 @@
 #
 #   ./run.sh                     # 3 rounds of a 10,000-run burst
 #   SIZE=300 ROUNDS=1 ./run.sh   # a quick check
+#   WORKFLOW=parallel ./run.sh   # a -> [b, c] -> d (ObanBench.Parallel)
+#   LLM_CALLS=1 SLEEP_MS=0 ./run.sh  # steps request llmstub instead of sleeping
+#   MODE=bursts ./run.sh         # ROUNDS rounds of BURSTS bursts, one BEAM
+#                                # (published-bursts.sh sets it up)
 #
 # It starts from fresh volumes (an empty database and a clean build),
 # compiles and sets up the database, runs a 300-run smoke round, then ROUNDS
@@ -26,6 +30,15 @@ cd "$(dirname "$0")"
 
 SIZE="${SIZE:-10000}"
 ROUNDS="${ROUNDS:-3}"
+MODE="${MODE:-burst}"
+WORKFLOW="${WORKFLOW:-chain}"
+# MODE=bursts: each round BURSTS bursts of SIZE / BURSTS runs, BURST_INTERVAL
+# s apart, every run started on its own; a round starts INTERVAL s after
+# every run of the one before has finished. All rounds in one BEAM.
+BURSTS="${BURSTS:-5}"
+BURST_INTERVAL="${BURST_INTERVAL:-1}"
+INTERVAL="${INTERVAL:-5}"
+export LLM_CALLS="${LLM_CALLS:-0}" SLEEP_MS="${SLEEP_MS:-10}"
 SMOKE="${SMOKE:-300}"
 QUIET="${QUIET:-1}"
 LOAD_MAX="${LOAD_MAX:-6}"
@@ -34,7 +47,9 @@ export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-oban-bench}"
 export PG_MAX_CONNECTIONS="${PG_MAX_CONNECTIONS:-300}" \
   PG_CPUSET="${PG_CPUSET:-0-1}" BENCH_CPUSET="${BENCH_CPUSET:-2-3}" BENCH_CPUS="${BENCH_CPUS:-2}" \
   OBAN_CONCURRENCY="${OBAN_CONCURRENCY:-100}" POOL_SIZE="${POOL_SIZE:-100}" POOL_COUNT="${POOL_COUNT:-1}"
-LABEL="${LABEL:-oban, concurrency $OBAN_CONCURRENCY, $POOL_SIZE connections}"
+llm_label=""
+if [ "$LLM_CALLS" = 1 ]; then llm_label=", llmstub"; fi
+LABEL="${LABEL:-oban $WORKFLOW$llm_label, concurrency $OBAN_CONCURRENCY, $POOL_SIZE connections}"
 
 P=$COMPOSE_PROJECT_NAME
 stamp=$(date +%Y%m%d-%H%M%S)
@@ -70,15 +85,29 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# run SIZE OUT LABEL: one burst of SIZE runs, in a BEAM of its own.
+# run SIZE OUT LABEL [MORE ARGS]: one burst of SIZE runs (or what the more
+# args say), in a BEAM of its own.
 run() {
+  local size=$1 out=$2 label=$3
+  shift 3
   docker compose run --rm -T --name "$P-app" app \
-    mix oban_bench.run --engine oban --mode burst --batch-size "$1" --out "$2" --label "$3"
+    mix oban_bench.run --engine oban --workflow "$WORKFLOW" --mode burst --batch-size "$size" \
+      --out "$out" --label "$label" "$@"
 }
+
+# What each measured BEAM runs: one burst a BEAM, ROUNDS of them, or with
+# MODE=bursts all the rounds in one.
+if [ "$MODE" = bursts ]; then
+  beams=1
+  round_args=(--mode bursts --batches "$ROUNDS" --bursts "$BURSTS" --burst-interval "$BURST_INTERVAL" --batch-wait "$INTERVAL")
+else
+  beams=$ROUNDS
+  round_args=()
+fi
 
 wait_quiet 5
 docker compose down -v >/dev/null 2>&1 || true
-docker compose up -d --wait postgres
+docker compose up -d --wait postgres llmstub
 # Compiling first, apart from the rounds: a round's BEAM then starts on
 # code already built.
 docker compose run --rm -T app sh -c '
@@ -102,16 +131,16 @@ docker run -d --rm --name "$P-mem" --cgroupns=host --cpuset-cpus "$SAMPLER_CPUSE
     done; sleep 0.25; done' >/dev/null
 echo "pg $(docker compose ps -q postgres)" > "$res-ids.txt"
 
-for r in $(seq "$ROUNDS"); do
+for r in $(seq "$beams"); do
   wait_quiet 3
   docker compose exec -T postgres psql -qU postgres -d oban_bench -c analyze
   s=$(date +%s.%N)
-  run "$SIZE" "$res.jsonl" "$LABEL" > "$res-round-$r.log" 2>&1 &
+  run "$SIZE" "$res.jsonl" "$LABEL" ${round_args[@]+"${round_args[@]}"} > "$res-round-$r.log" 2>&1 &
   p=$!
   until id=$(docker inspect -f '{{.Id}}' "$P-app" 2>/dev/null); do sleep 0.2; done
   wait $p || { echo "round $r failed"; tail -20 "$res-round-$r.log"; exit 4; }
   echo "r$r $id $s $(date +%s.%N)" >> "$res-ids.txt"
-  echo "round $r: $(grep -E 'runs measured|throughput|state  |per run' "$res-round-$r.log" | tr -s ' ' | tr '\n' ' ')"
+  echo "round $r: $(grep -E 'runs measured|throughput|state  |per run|branches  |batch [0-9]  |overall  ' "$res-round-$r.log" | tr -s ' ' | tr '\n' ' ')"
 done
 
 docker logs "$P-mem" > "$res-mem.log" 2>/dev/null

@@ -9,6 +9,7 @@ defmodule ObanBench.Application do
       [
         ObanBench.Repo,
         ObanBench.Recorder,
+        ObanBench.LLM,
         {Task.Supervisor, name: ObanBench.TaskSupervisor}
       ] ++ oban()
 

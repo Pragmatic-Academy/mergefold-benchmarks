@@ -20,14 +20,16 @@ defmodule ObanBench.MixProject do
   end
 
   # Public Hex packages only, at the versions mix.lock pins: Oban 2.24.2 on
-  # ecto_sql 3.15.0 and postgrex 0.23.0.
+  # ecto_sql 3.15.0 and postgrex 0.23.0, and Finch for llmstub's requests,
+  # the client Mergefold's harness uses.
   defp deps do
     [
       {:oban, "~> 2.24"},
       {:ecto_sql, "~> 3.15"},
       {:postgrex, "~> 0.23"},
       {:telemetry, "~> 1.0"},
-      {:jason, "~> 1.4"}
+      {:jason, "~> 1.4"},
+      {:finch, "~> 0.20"}
     ]
   end
 end

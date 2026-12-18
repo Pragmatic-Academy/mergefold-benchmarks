@@ -2,7 +2,7 @@ import Config
 
 config :oban_bench, ecto_repos: [ObanBench.Repo]
 
-# Each of the chain's 4 jobs sleeps this long.
+# Each step sleeps this long (SLEEP_MS overrides it, config/runtime.exs).
 config :oban_bench, sleep_ms: 10
 
 # The time on every line: the RAM figures (mem.py) find a round's measured

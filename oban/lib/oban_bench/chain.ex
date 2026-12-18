@@ -1,21 +1,24 @@
 defmodule ObanBench.Chain do
   @moduledoc """
-  The benchmark's work on Oban: a chain of four jobs, where each job sleeps
+  The `chain` workflow on Oban: four jobs, where each job runs its step
   (`ObanBench.Step`), then inserts the next one:
 
       job1 -> job2 -> job3 -> job4
 
-  Each job writes to its run's state what `ObanBench.Step.writes/1` gives
-  for its step: Oban keeps no state, so the run's is a row of
-  `bench_oban_states`, which `job1` inserts and each later job updates,
-  replacing its key, in the transaction that inserts the next job.
+  Each job writes to its run's state what its step gives: Oban keeps no
+  state, so the run's is a row of `bench_oban_states`, which `job1` inserts
+  and each later job updates, replacing its keys, in the transaction that
+  inserts the next job. A step that needs the state handed to it
+  (`Step.reads_state?/1`: `job4` with llmstub) reads the row first.
 
-  Every job is this worker, its run and its step in its args. A chain can't
-  finish in less than four sleeps: its critical path. A job records when it
-  slept and emits `[:oban_bench, :node, :stop]` for `ObanBench.Profiler`.
+  Every job is this worker, its run and its step in its args. A job records
+  when its step ran and emits `[:oban_bench, :node, :stop]` for
+  `ObanBench.Profiler`.
   """
 
   use Oban.Worker, queue: :chain
+
+  alias ObanBench.Step
 
   @steps 4
 
@@ -25,11 +28,15 @@ defmodule ObanBench.Chain do
   @doc "The job that starts the run `run`."
   def first(run), do: new(%{"run" => run, "step" => 1})
 
+  @doc "The node of a job's args."
+  def node_name(%{"step" => step}), do: "job#{step}"
+
   @impl Oban.Worker
-  def perform(%Oban.Job{args: %{"run" => run, "step" => step}}) do
-    ObanBench.Step.work(run, "job#{step}")
+  def perform(%Oban.Job{args: %{"run" => run, "step" => step} = args}) do
     repo = Oban.config().repo
-    changes = ObanBench.Step.writes("job#{step}")
+    node = node_name(args)
+    state = if Step.reads_state?(node), do: read_state(repo, run)
+    changes = Step.run(run, node, state)
 
     {:ok, :ok} =
       repo.transact(fn ->
@@ -43,6 +50,12 @@ defmodule ObanBench.Chain do
 
   @doc "The table that holds each run's state."
   def states_table, do: "bench_oban_states"
+
+  @doc "The run `run`'s state."
+  def read_state(repo, run) do
+    %{rows: [[state]]} = repo.query!("SELECT state FROM #{states_table()} WHERE run = $1", [run])
+    state
+  end
 
   defp write_state(repo, run, 1, changes),
     do: repo.query!("INSERT INTO #{states_table()} (run, state) VALUES ($1, $2)", [run, changes])
